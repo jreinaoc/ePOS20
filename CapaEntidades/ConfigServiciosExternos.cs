@@ -18,7 +18,8 @@ namespace CapaEntidades
         public static string GiftCard_BaseUrl { get; set; }
 
         public static string Consolidados_BaseUrl { get; set; }
-      
+        public static List<string> Consolidados_Urls { get; set; } = new List<string>();
+       
 
         /// <summary>
         /// Decodifica una cadena en Base64 proveniente de SQL Server.

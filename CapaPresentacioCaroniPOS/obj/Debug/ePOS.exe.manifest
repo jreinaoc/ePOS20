@@ -86,7 +86,7 @@
           <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
         </dsig:Transforms>
         <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha256" />
-        <dsig:DigestValue>ibtrJQifmBubrJzKNE/ezw5JH1RGQpTRWwW9ogxbGlI=</dsig:DigestValue>
+        <dsig:DigestValue>WFM66kxDvuOlGRtMWiG2v6INIcakX7xF/aJiOM9dm6s=</dsig:DigestValue>
       </hash>
     </dependentAssembly>
   </dependency>
@@ -103,14 +103,14 @@
     </dependentAssembly>
   </dependency>
   <dependency>
-    <dependentAssembly dependencyType="install" allowDelayedBinding="true" codebase="CapaServiciosExternos.dll" size="65024">
+    <dependentAssembly dependencyType="install" allowDelayedBinding="true" codebase="CapaServiciosExternos.dll" size="66560">
       <assemblyIdentity name="CapaServiciosExternos" version="1.0.0.0" language="neutral" processorArchitecture="msil" />
       <hash>
         <dsig:Transforms>
           <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
         </dsig:Transforms>
         <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha256" />
-        <dsig:DigestValue>AiuLQlOWdNt/7vayWi8G1qubeCY0jn3FkkZmcMWwR2o=</dsig:DigestValue>
+        <dsig:DigestValue>8WBmre5/nuLRk4zTiz8G7IZ7YZ0MFkzpiVfkBtbpM/Y=</dsig:DigestValue>
       </hash>
     </dependentAssembly>
   </dependency>
@@ -223,14 +223,14 @@
     </dependentAssembly>
   </dependency>
   <dependency>
-    <dependentAssembly dependencyType="install" allowDelayedBinding="true" codebase="ePOS.exe" size="3670528">
+    <dependentAssembly dependencyType="install" allowDelayedBinding="true" codebase="ePOS.exe" size="3671552">
       <assemblyIdentity name="ePOS" version="1.0.0.2" language="neutral" processorArchitecture="msil" />
       <hash>
         <dsig:Transforms>
           <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
         </dsig:Transforms>
         <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha256" />
-        <dsig:DigestValue>nOEnz4XkpA9csD55QwiA9lDANexvLXlDVv7jUAIfveA=</dsig:DigestValue>
+        <dsig:DigestValue>wHGhtfRBnJxsuv9UFD6zAp4EdXWwiurF4y2ShmVekuM=</dsig:DigestValue>
       </hash>
     </dependentAssembly>
   </dependency>

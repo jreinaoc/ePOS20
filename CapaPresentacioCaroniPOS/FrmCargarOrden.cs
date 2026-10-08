@@ -6697,6 +6697,53 @@ if (e.KeyCode == Keys.Enter)
                 {
                     ConfigServiciosExternos.Consolidados_BaseUrl = "";
                 }
+
+                // Cargar URLs redundantes para CONSOLIDADOS (Servicio=CONSOLIDADOS, Parametro LIKE Consolidados_BaseUrl%)
+                try
+                {
+                    ConfigServiciosExternos.Consolidados_Urls = new System.Collections.Generic.List<string>();
+                    if (dt != null && dt.Rows.Count > 0)
+                    {
+                        System.Collections.Generic.SortedList<string, string> ordenadas = new System.Collections.Generic.SortedList<string, string>(StringComparer.OrdinalIgnoreCase);
+                        foreach (DataRow row in dt.Rows)
+                        {
+                            string nombre = row["Parametro"].ToString();
+                            string valorCifrado = row["Valor"].ToString();
+                            if (nombre != null && nombre.StartsWith("Consolidados_BaseUrl", StringComparison.OrdinalIgnoreCase))
+                            {
+                                string dec = ConfigServiciosExternos.Decodificar(valorCifrado);
+                                dec = dec.Trim();
+                                if (!string.IsNullOrEmpty(dec))
+                                {
+                                    // Evitar duplicados por valor
+                                    if (!ordenadas.ContainsValue(dec))
+                                    {
+                                        try
+                                        {
+                                            ordenadas.Add(nombre, dec);
+                                        }
+                                        catch (System.ArgumentException)
+                                        {
+                                            // Ignorar clave duplicada
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        foreach (string v in ordenadas.Values)
+                        {
+                            ConfigServiciosExternos.Consolidados_Urls.Add(v);
+                        }
+                    }
+                    if (ConfigServiciosExternos.Consolidados_Urls.Count > 0)
+                    {
+                        ConfigServiciosExternos.Consolidados_BaseUrl = ConfigServiciosExternos.Consolidados_Urls[0];
+                    }
+                }
+                catch (Exception)
+                {
+                    // No interrumpir
+                }
             }
             catch (Exception ex)
             {
