@@ -2649,7 +2649,7 @@ EXEC pValidoParametrosCRT
         }
 
         public string Guardar_TB_log(string CodSucursal,string UsuarioSolicita, string COD_Aprueba, string NumOrden, string Descuento, string PorcentajeDesc,
-    string CodArticulo, string DescripcionLog, SqlCommand command = null)
+    string CodArticulo, string DescripcionLog, string TipoDescuento = null, string CodMotivo = null, SqlCommand command = null)
         {
             try
             {
@@ -2678,6 +2678,8 @@ EXEC pValidoParametrosCRT
                 cmd.Parameters.AddWithValue("@Porct_Dto", string.IsNullOrEmpty(PorcentajeDesc) ? DBNull.Value : (object)Convert.ToDecimal(PorcentajeDesc));
                 cmd.Parameters.AddWithValue("@Cod_Articulo", string.IsNullOrEmpty(CodArticulo) ? DBNull.Value : (object)CodArticulo);
                 cmd.Parameters.AddWithValue("@Descripcion", string.IsNullOrEmpty(DescripcionLog) ? DBNull.Value : (object)DescripcionLog);
+                cmd.Parameters.AddWithValue("@Tipo_Descuento", string.IsNullOrEmpty(TipoDescuento) ? DBNull.Value : (object)TipoDescuento);
+                cmd.Parameters.AddWithValue("@Cod_Motivo", string.IsNullOrEmpty(CodMotivo) ? DBNull.Value : (object)CodMotivo);
                 cmd.Parameters.AddWithValue("@USER_Crea", UsuarioSolicita);
 
                 // Ejecutar y obtener el ID generado
@@ -2690,8 +2692,11 @@ EXEC pValidoParametrosCRT
             }
             catch (Exception ex)
             {
+                // IMPORTANTE: NO tragar el error. Antes devolvia "" y el llamador
+                // (GuardoDescuento_TB_Log en L_Articulo) solo hacia rollback cuando
+                // recibia "error"; con "" la orden se guardaba sin auditoria.
                 string Error = string.Format("Error: {0}", ex.Message);
-                return "";
+                return "error";
             }
 
 

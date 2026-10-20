@@ -2095,7 +2095,9 @@ namespace CapaVisual_Login
                                 return;
                             }
 
-                            if (TotalAbono >= Convert.ToDouble(MinAbono) && TotalAbono <= Math.Round(TB_CAORDSER.OrSer_Saldo + Convert.ToDouble(_L_Facturacion.TotalIgtf(DgvAbonos)), 2))
+                            bool tieneProm259 = _D_DetalleOrden.OrdenTieneProm259(TB_CAORDSER.Cod_Sucursal, TB_CAORDSER.NumOrdserv);
+                            bool exentoAuthPorProm259 = tieneProm259;
+                            if ((TotalAbono >= Convert.ToDouble(MinAbono) || exentoAuthPorProm259) && TotalAbono <= Math.Round(TB_CAORDSER.OrSer_Saldo + Convert.ToDouble(_L_Facturacion.TotalIgtf(DgvAbonos)), 2))
                             {
                                 //Se valida que sea factura manual  y que el campo este vacio y que vaya a facturar para que pueda dar error 
                                 if (completo == false && TotalAbono == Math.Round((TB_CAORDSER.OrSer_Saldo + Convert.ToDouble(_L_Facturacion.TotalIgtf(DgvAbonos))), 2))
@@ -2173,11 +2175,17 @@ namespace CapaVisual_Login
                                 //mensaje = "El abono debe ser igual o mayor al monto minimo " + lbMinAbo.Text + ", No esta autorizado a hacer este proceso, ¿Desea introducir una clave Autorizada para continuar ? , Seleccione una opcion";
                                 mensaje = "El abono debe ser igual o mayor al 80% del total de la orden, de lo contrario debe solicitar clave autorizada. ¿Desea continuar?";
                                 rept = "";
-                                _FrmMensajes.co = 3;
-                                _FrmMensajes.avisomensaje(mensaje);
-                                _FrmMensajes.ShowDialog();
 
-                                if (_FrmMensajes.DialogResult == DialogResult.OK)
+                                // Promo 259: exento de clave autorizada en cualquier abono (<80%, <50%, etc).
+                                // No se muestra el aviso de clave; se procesa directo.
+                                if (!tieneProm259)
+                                {
+                                    _FrmMensajes.co = 3;
+                                    _FrmMensajes.avisomensaje(mensaje);
+                                    _FrmMensajes.ShowDialog();
+                                }
+
+                                if (tieneProm259 || _FrmMensajes.DialogResult == DialogResult.OK)
                                 {
                                     string Autoriza = "";
                                     Estado = "";
@@ -2185,45 +2193,56 @@ namespace CapaVisual_Login
                                     // Pasas el parámetro directamente en el constructor
                                     FrmClaveAutorizada _FrmClaveAutorizada = new FrmClaveAutorizada("004");
 
-                                    //if (TotalAbono < Convert.ToDouble(MenorMinimoAbono))
-                                    if (TotalAbono >= Convert.ToDouble(MenorMinimoAbono))
+                                    if (tieneProm259)
                                     {
-
-                                        _FrmClaveGerente.ShowDialog();
-                                        if (_FrmClaveGerente.ClaveCorrecta == true)
-
-                                        {
-                                            Autoriza = VariablesGlobales.UsuarioAutorizado_FrmClaveGerente;
-                                            //Autoriza = _FrmClaveAutorizada.RetornoNombreUsuario();
-
-                                            //Registro los pagos en una tabla temporal 
-                                            rept = _L_Facturacion.LLenadoParametros(DgvAbonos);
-
-
-                                        }
-
+                                        // Promo 259: exento de cualquier clave autorizada en cualquier abono (<80%, <50%, etc)
+                                        Autoriza = "EXENTO PROMO 259";
+                                        rept = _L_Facturacion.LLenadoParametros(DgvAbonos);
+                                        _FrmClaveAutorizada.ClaveCorrecta = true;
                                     }
-
-                                    //else if (TotalAbono >= Convert.ToDouble(MenorMinimoAbono))
-                                    else if (TotalAbono < Convert.ToDouble(MenorMinimoAbono))
+                                    else
                                     {
-                                        _FrmClaveAutorizada.ShowDialog();
-
-                                        if (_FrmClaveAutorizada.ClaveCorrecta == true)
+                                        // Lógica original sin promo 259
+                                        //if (TotalAbono < Convert.ToDouble(MenorMinimoAbono))
+                                        if (TotalAbono >= Convert.ToDouble(MenorMinimoAbono))
                                         {
-                                            //Autoriza = _FrmClaveGerente.RetornoNombreUsuario();
-                                            Autoriza = VariablesGlobales.UsuarioAutorizado_FrmClaveAutorizada;
 
-                                            //Registro los pagos en una tabla temporal 
-                                            rept = _L_Facturacion.LLenadoParametros(DgvAbonos);
+                                            _FrmClaveGerente.ShowDialog();
+                                            if (_FrmClaveGerente.ClaveCorrecta == true)
 
+                                            {
+                                                Autoriza = VariablesGlobales.UsuarioAutorizado_FrmClaveGerente;
+                                                //Autoriza = _FrmClaveAutorizada.RetornoNombreUsuario();
+
+                                                //Registro los pagos en una tabla temporal 
+                                                rept = _L_Facturacion.LLenadoParametros(DgvAbonos);
+
+
+                                            }
 
                                         }
 
+                                        //else if (TotalAbono >= Convert.ToDouble(MenorMinimoAbono))
+                                        else if (TotalAbono < Convert.ToDouble(MenorMinimoAbono))
+                                        {
+                                            _FrmClaveAutorizada.ShowDialog();
+
+                                            if (_FrmClaveAutorizada.ClaveCorrecta == true)
+                                            {
+                                                //Autoriza = _FrmClaveGerente.RetornoNombreUsuario();
+                                                Autoriza = VariablesGlobales.UsuarioAutorizado_FrmClaveAutorizada;
+
+                                                //Registro los pagos en una tabla temporal 
+                                                rept = _L_Facturacion.LLenadoParametros(DgvAbonos);
+
+
+                                            }
+
+                                        }
                                     }
 
                                     // funcion para ejecutar todo el proceso de Facturacion en una sola transaccion 
-                                        if (rept == "SATISFACTORIO" & (_FrmClaveAutorizada.ClaveCorrecta == true | _FrmClaveGerente.ClaveCorrecta == true))
+                                        if (rept == "SATISFACTORIO" && (_FrmClaveAutorizada.ClaveCorrecta == true || _FrmClaveGerente.ClaveCorrecta == true))
                                     {
                                         // validar el numero de factura, solo para impprimir factura manual 
                                         completo = _L_Facturacion.ValidacionNumFact(TxtNumFact, TxtNroCorrelativo);
@@ -2634,6 +2653,7 @@ namespace CapaVisual_Login
                         return;
                       }
                 
+
                 }
                 else
                 {

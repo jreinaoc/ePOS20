@@ -229,6 +229,10 @@ namespace CapaVisual_Login
         public bool HabEliminar = false;
         private int filaSeleccionada;
         private string Tipo_Descuento = "";
+        // Observacion del descuento. Vive en un control que se limpia al cerrar el
+        // panel (LimpiarControles("Descuento")), por eso se copia aqui para poder
+        // persistirla en TB_LOG al Procesar. Antes se perdia.
+        private string ObservacionDesc = "";
         private string glbServicio_NUV = "";
         private string glbServicio = "";
         private string glbNumVision = "";
@@ -2053,6 +2057,7 @@ namespace CapaVisual_Login
 
                 COD_Aprueba_Desc = "";
                 Tipo_Descuento = "";
+                ObservacionDesc = "";
 
                 // Limpiar Variables Coloracion y Promociones, montura propia , cristal propio y empresa afiliada 
                 Codigo_Coloracion = "";
@@ -2070,6 +2075,7 @@ namespace CapaVisual_Login
                 Codigo_Servicio_Agregar = "";
                 txtObservacion.Text = "";
                 Codmotivodes = "";
+                ObservacionDesc = "";
                 ApruebaAORangoCRT = false;
                 // Botones Aciones 
 
@@ -2189,6 +2195,7 @@ namespace CapaVisual_Login
                 Codigo_Servicio_Agregar = "";
                 txtObservacion.Text = "";
                 Codmotivodes = "";
+                ObservacionDesc = "";
                 ApruebaAORangoCRT = false;
                 // Botones Aciones 
 
@@ -3475,6 +3482,10 @@ else if (tabControl.SelectedIndex == 1)
 
                         // Totalizo el grivew Totales cuando se agrega o modifica una fila 
                         _L_Articulo.ActualizarTotales(Dgv_Tap3_Articulo, Dgv_Tap3_Totales);
+                        // La observacion vive en un control que se limpia al cerrar el panel
+                        // (LimpiarControles("Descuento")); se copia a este campo para poder
+                        // persistirla en TB_LOG al Procesar. Antes se perdia.
+                        ObservacionDesc = Txt_Pnl3_ObservacionDesc.Text;
                         // Cierro el panel, limpio controles y Retorno a la pantalla primcipal 
                         CerrarPanelDescuento();
                         //BotonesColor(false, "Descuento");
@@ -3623,7 +3634,7 @@ else if (tabControl.SelectedIndex == 1)
         private void Txt_Pnl3_MontoDesc_Leave(object sender, EventArgs e)
         {
 
-            if (!_L_Articulo.CalculoDescuento(Dgv_Tap3_Totales.Rows[4].Cells["Valor"].Value.ToString(), Dgv_Tap3_Articulo, Tipo_Descuento, "0.00", Txt_Pnl3_PorcDescuento, Txt_Pnl3_MontoDesc, Txt_Pnl3_ObservacionDesc))
+            if (!_L_Articulo.CalculoDescuento(Dgv_Tap3_Totales.Rows[0].Cells["Valor"].Value.ToString(), Dgv_Tap3_Articulo, Tipo_Descuento, "0.00", Txt_Pnl3_PorcDescuento, Txt_Pnl3_MontoDesc, Txt_Pnl3_ObservacionDesc))
             {
                 //Txt_Pnl3_PorcDescuento.Text = "";
                 //Txt_Pnl3_MontoDesc.Text = "";
@@ -3774,7 +3785,7 @@ else if (tabControl.SelectedIndex == 1)
 
         private void Txt_Pnl3_PorcDescuento_Leave(object sender, EventArgs e)
         {
-            if (!_L_Articulo.CalculoDescuento(Dgv_Tap3_Totales.Rows[4].Cells["Valor"].Value.ToString(), Dgv_Tap3_Articulo, Tipo_Descuento, "0.00", Txt_Pnl3_PorcDescuento, Txt_Pnl3_MontoDesc, Txt_Pnl3_ObservacionDesc))
+            if (!_L_Articulo.CalculoDescuento(Dgv_Tap3_Totales.Rows[0].Cells["Valor"].Value.ToString(), Dgv_Tap3_Articulo, Tipo_Descuento, "0.00", Txt_Pnl3_PorcDescuento, Txt_Pnl3_MontoDesc, Txt_Pnl3_ObservacionDesc))
             {
                 //Txt_Pnl3_PorcDescuento.Text = "";
                 //Txt_Pnl3_MontoDesc.Text = "";
@@ -4441,7 +4452,7 @@ else if (tabControl.SelectedIndex == 1)
                     }
 
                     // Guardo Log
-                    if(_L_Articulo.GuardoDescuento_TB_Log(Dgv_Tap3_Totales,Dgv_Tap3_Articulo, codSucursal, COD_Aprueba_Desc, numeroOrden, Tipo_Descuento + " " + Txt_Pnl3_ObservacionDesc.Text,mostrarError, command)== "error")
+                    if(_L_Articulo.GuardoDescuento_TB_Log(Dgv_Tap3_Totales,Dgv_Tap3_Articulo, codSucursal, COD_Aprueba_Desc, numeroOrden, Tipo_Descuento, Codmotivodes, ObservacionDesc, mostrarError, command)== "error")
                     {
                         transaction.Rollback();
                         return;

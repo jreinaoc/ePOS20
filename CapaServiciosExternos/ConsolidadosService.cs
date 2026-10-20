@@ -165,6 +165,7 @@ namespace CapaServiciosExternos
                                 IsSuccess = false,
                                 StatusCode = (int)response.StatusCode,
                                 Message = body,
+
                                 Data = null
                             };
                         }

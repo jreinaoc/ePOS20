@@ -2334,6 +2334,10 @@ namespace CapaLogica.CargarOrdenes
                 }
                 else // Descuento por artículo
                 {
+                    // Base REAL del articulo (cantidad * precio unitario), la misma que
+                    // usa ActualizarTotales y que se audita en TB_LOG. Antes se usaba
+                    // solo el precio unitario (PrecioViejo), sin la cantidad.
+                    decimal baseArticulo = Convert.ToDecimal(DgvArticulo.CurrentRow.Cells["ART_EXIST"].Value) * Convert.ToDecimal(DgvArticulo.CurrentRow.Cells["ART_PVP"].Value);
                     if (!string.IsNullOrEmpty(Porce_Descuento.Text))
                     {
                         if (Convert.ToDecimal(Porce_Descuento.Text) > 100)
@@ -2356,7 +2360,7 @@ namespace CapaLogica.CargarOrdenes
                             //    return false;
                             //}
 
-                            Monto_Descuento.Text = ((Convert.ToDouble(Porce_Descuento.Text) * Convert.ToDouble((DgvArticulo.CurrentRow.Cells["PrecioViejo"].Value.ToString()))) / 100).ToString("N2");
+                            Monto_Descuento.Text = ((Convert.ToDecimal(Porce_Descuento.Text) * baseArticulo) / 100).ToString("N2");
                             txtMotivo.Focus();
                             return true;
 
@@ -2364,7 +2368,7 @@ namespace CapaLogica.CargarOrdenes
                     }
                     else if (!string.IsNullOrEmpty(Monto_Descuento.Text))
                     {
-                        if (Convert.ToDecimal(Monto_Descuento.Text) > Convert.ToDecimal(DgvArticulo.CurrentRow.Cells["ART_PVP"].Value))
+                        if (Convert.ToDecimal(Monto_Descuento.Text) > baseArticulo)
                         {
                             stringBuilder.Append("El monto del descuento no puede ser mayor que el precio original");
                             Monto_Descuento.Focus();
@@ -2373,7 +2377,7 @@ namespace CapaLogica.CargarOrdenes
                         }
                         else
                         {
-                            Porce_Descuento.Text = ((Convert.ToDecimal(Monto_Descuento.Text) * 100) / Convert.ToDecimal(DgvArticulo.CurrentRow.Cells["PrecioViejo"].Value)).ToString("N2");
+                            Porce_Descuento.Text = ((Convert.ToDecimal(Monto_Descuento.Text) * 100) / baseArticulo).ToString("N2");
                             Monto_Descuento.Text = Convert.ToDecimal(Monto_Descuento.Text).ToString("N2");
                             return true;
                         }
@@ -5411,21 +5415,73 @@ namespace CapaLogica.CargarOrdenes
             }
         }
 
-        public string GuardoDescuento_TB_Log(System.Windows.Forms.DataGridView Dgv_Tap3_Totales, System.Windows.Forms.DataGridView Dgv_Tap3_Articulo, string sucursal, string COD_Aprueba , string NumOrden, string DescripcionLog, Action<string> mostrarError, SqlCommand command)
+        public string GuardoDescuento_TB_Log(System.Windows.Forms.DataGridView Dgv_Tap3_Totales, System.Windows.Forms.DataGridView Dgv_Tap3_Articulo, string sucursal, string COD_Aprueba , string NumOrden, string TipoDescuento, string CodMotivo, string Observacion, Action<string> mostrarError, SqlCommand command)
         {
             try
             {
                 string Valor = "";
-                // Verificar cantidad de cristales
+
+                // Descuento GLOBAL  -> UNA sola fila en TB_LOG, con Cod_Articulo = NULL.
+                // Descuento POR ARTICULO -> UNA fila por cada articulo con descuento.
+                // El monto de cada fila se calcula con la base REAL del articulo
+                // (cantidad * precio unitario), no con el Total de la orden.
+                bool esGlobal = TipoDescuento == "Descuento Global";
+
+                if (esGlobal)
+                {
+                    // En un descuento global ActualizarTodasCelda deja el mismo % en todas
+                    // las filas; basta el primero con descuento > 0.
+                    string Porct_Dto = "";
+                    foreach (DataGridViewRow row in Dgv_Tap3_Articulo.Rows)
+                    {
+                        if (row.IsNewRow) continue;
+                        string p = row.Cells["PORCTDESCUENTO"].Value?.ToString() ?? "";
+                        if (!string.IsNullOrEmpty(p) && decimal.TryParse(p, out decimal porc) && porc > 0)
+                        {
+                            Porct_Dto = p;
+                            break;
+                        }
+                    }
+
+                    if (string.IsNullOrEmpty(Porct_Dto))
+                        return ""; // no hay descuento real que auditar
+
+                    // Monto: se toma el renglon "Descuento" del grid de totales, que ya lo
+                    // calculo ActualizarTotales con la base correcta por articulo.
+                    string Monto_Descuento = ObtenerValorConceptoTotales(Dgv_Tap3_Totales, "Descuento");
+
+                    Valor = _D_Articulos.Guardar_TB_log(sucursal, TB_USUARIO.COD_USR, COD_Aprueba, NumOrden,
+                        Monto_Descuento, Porct_Dto, null, Observacion, "G", CodMotivo, command);
+
+                    if (Valor == "error")
+                        mostrarError("Error guardando la auditoria del descuento global.");
+
+                    return Valor;
+                }
+
+                // Descuento POR ARTICULO: una fila por cada articulo con descuento.
                 foreach (DataGridViewRow row in Dgv_Tap3_Articulo.Rows)
                 {
+                    if (row.IsNewRow) continue;
+
                     string codigo = row.Cells["CodArticulo"].Value?.ToString() ?? "";
                     string Porct_Dto = row.Cells["PORCTDESCUENTO"].Value?.ToString() ?? "";
+
                     if (!string.IsNullOrEmpty(Porct_Dto) && decimal.TryParse(Porct_Dto, out decimal porcentaje2) && porcentaje2 > 0)
                     {
-                        string Monto_Descuento = ((porcentaje2 * Convert.ToDecimal(Dgv_Tap3_Totales.Rows[4].Cells["Valor"].Value.ToString())) / 100).ToString();
-                        Valor = _D_Articulos.Guardar_TB_log(sucursal, TB_USUARIO.COD_USR, COD_Aprueba, NumOrden, Monto_Descuento, Porct_Dto, codigo, DescripcionLog, command);
-                        return Valor;
+                        // Base REAL del articulo: cantidad * precio unitario. Es la misma
+                        // formula que usa ActualizarTotales para el descuento acumulado.
+                        decimal baseArticulo = Convert.ToDecimal(row.Cells["ART_EXIST"].Value) * Convert.ToDecimal(row.Cells["ART_PVP"].Value);
+                        string Monto_Descuento = ((porcentaje2 * baseArticulo) / 100).ToString();
+
+                        Valor = _D_Articulos.Guardar_TB_log(sucursal, TB_USUARIO.COD_USR, COD_Aprueba, NumOrden,
+                            Monto_Descuento, Porct_Dto, codigo, Observacion, "A", CodMotivo, command);
+
+                        if (Valor == "error")
+                        {
+                            mostrarError($"Error guardando la auditoria del descuento del articulo {codigo}.");
+                            return "error";
+                        }
                     }
                 }
 
@@ -5436,6 +5492,25 @@ namespace CapaLogica.CargarOrdenes
                 mostrarError($"Error agregando descuento: {ex.Message}");
                 return "error";
             }
+        }
+
+        /// <summary>
+        /// Devuelve el valor crudo del renglon indicado del grid de totales buscando
+        /// por la columna "Concepto". Se usa para tomar el monto real de "Descuento"
+        /// calculado por ActualizarTotales (con base correcta por articulo).
+        /// </summary>
+        private string ObtenerValorConceptoTotales(System.Windows.Forms.DataGridView Dgv_Totales, string Concepto)
+        {
+            foreach (DataGridViewRow row in Dgv_Totales.Rows)
+            {
+                if (row.IsNewRow) continue;
+                if (row.Cells["Concepto"].Value?.ToString() == Concepto)
+                {
+                    return row.Cells["Valor"].Value?.ToString() ?? "0";
+                }
+            }
+
+            return "0";
         }
 
         /// <summary>
