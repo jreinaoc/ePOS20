@@ -26,3 +26,8 @@ obj/
 
 # Índices de contenido
 .vs/**/FileContentIndex/
+
+# Asegurar subcarpetas de proyectos
+**/bin/
+**/obj/
+**/.vs/
