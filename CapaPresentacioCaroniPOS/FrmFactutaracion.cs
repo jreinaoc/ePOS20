@@ -7527,6 +7527,52 @@ namespace CapaVisual_Login
 
         }
 
+        // Cedula (sin nacionalidad) del cliente pagador MERCANTIL SEGUROS, C.A.
+        // Solo se permite cuando la orden tiene la promocion 259 (Seguros Mercantil).
+        private const string CedulaPagadorSegurosMercantil = "000901805";
+
+        /// <summary>
+        /// Indica si la cedula corresponde al cliente pagador MERCANTIL SEGUROS, C.A.
+        /// Acepta el valor con o sin nacionalidad y con o sin ceros a la izquierda.
+        /// </summary>
+        private bool EsClientePagadorSegurosMercantil(string cedula)
+        {
+            if (string.IsNullOrWhiteSpace(cedula))
+                return false;
+
+            string soloDigitos = new string(cedula.Where(char.IsDigit).ToArray());
+            if (soloDigitos.Length == 0)
+                return false;
+
+            return soloDigitos.PadLeft(CedulaPagadorSegurosMercantil.Length, '0') == CedulaPagadorSegurosMercantil;
+        }
+
+        /// <summary>
+        /// Restaura los datos del cliente pagador que estaban antes de intentar
+        /// seleccionar uno no permitido para la orden.
+        /// </summary>
+        private void RestaurarClientePagadorAnterior()
+        {
+            // Si no hay un pagador previo capturado (el usuario escribio la cedula
+            // sin pulsar BtnClientePagador), se restaura el cliente de la orden.
+            txtCedula.Text = string.IsNullOrWhiteSpace(CedulaAnterior)
+                ? TB_CAORDSER.CTE_Nacio + "-" + TB_CAORDSER.CTE_CedIden
+                : CedulaAnterior;
+            txtCedula.Enabled = false;
+
+            if (!string.IsNullOrWhiteSpace(ClienteAnterior))
+                txtNombreCliente.Text = ClienteAnterior;
+            txtNombreCliente.Enabled = false;
+
+            if (!string.IsNullOrWhiteSpace(TlfAnterior))
+                TxtTelefono.Text = TlfAnterior;
+            TxtTelefono.Enabled = false;
+
+            if (!string.IsNullOrWhiteSpace(CorreoAnterior))
+                TxtCorreo.Text = CorreoAnterior;
+            TxtCorreo.Enabled = false;
+        }
+
         private void DanaServis()
         {
             _D_DetalleOrden.ObtenerFactura(TB_CAORDSER.NumOrdserv);
@@ -7583,6 +7629,18 @@ namespace CapaVisual_Login
 
                 if (_L_Facturacion.MostrarClientePag == true)
                 {
+                    // REGLA: MERCANTIL SEGUROS, C.A. (J-000901805) solo puede ser el
+                    // cliente pagador cuando la orden tiene la promocion 259.
+                    if (!_D_DetalleOrden.OrdenTieneProm259(TB_CAORDSER.Cod_Sucursal, TB_CAORDSER.NumOrdserv)
+                        && EsClientePagadorSegurosMercantil(_L_Facturacion.CedCliente))
+                    {
+                        RestaurarClientePagadorAnterior();
+                        _FrmMensajes.co = 2;
+                        _FrmMensajes.avisomensaje("El cliente pagador MERCANTIL SEGUROS, C.A. solo se permite cuando la orden tiene la promoción Seguros Mercantil");
+                        _FrmMensajes.ShowDialog();
+                        return;
+                    }
+
                     txtNombreCliente.Text = _L_Facturacion.NombreCliente;
                     txtNombreCliente.Enabled = false;
                     txtCedula.Text = _L_Facturacion.CedCliente;
@@ -7640,6 +7698,18 @@ namespace CapaVisual_Login
             _L_Facturacion.BuscarCliente(cedula);
             if (_L_Facturacion.MostrarClientePag == true)
             {
+                // REGLA: MERCANTIL SEGUROS, C.A. (J-000901805) solo puede ser el
+                // cliente pagador cuando la orden tiene la promocion 259.
+                if (!_D_DetalleOrden.OrdenTieneProm259(TB_CAORDSER.Cod_Sucursal, TB_CAORDSER.NumOrdserv)
+                    && EsClientePagadorSegurosMercantil(_L_Facturacion.CedCliente))
+                {
+                    RestaurarClientePagadorAnterior();
+                    _FrmMensajes.co = 2;
+                    _FrmMensajes.avisomensaje("El cliente pagador MERCANTIL SEGUROS, C.A. solo se permite cuando la orden tiene la promoción Seguros Mercantil");
+                    _FrmMensajes.ShowDialog();
+                    return;
+                }
+
                 txtNombreCliente.Text = _L_Facturacion.NombreCliente;
                 txtNombreCliente.Enabled = false;
                 txtCedula.Text = _L_Facturacion.CedCliente;
