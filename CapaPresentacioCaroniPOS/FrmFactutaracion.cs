@@ -2128,6 +2128,23 @@ namespace CapaVisual_Login
 
                             bool tieneProm259 = _D_DetalleOrden.OrdenTieneProm259(TB_CAORDSER.Cod_Sucursal, TB_CAORDSER.NumOrdserv);
                             bool exentoAuthPorProm259 = tieneProm259;
+
+                            // REGLA: Promo 259 (Seguros Mercantil) con total de orden > $300 no puede
+                            // facturarse en un solo proceso. La orden debe estar en estado "Abonada" (005),
+                            // es decir, debe existir un abono previo antes de facturar el saldo completo.
+                            // La venta directa (001) no aplica para esta promo y no se toca.
+                            double totalOrdenUsd = Math.Round(TB_CAORDSER.Orser_Total_Mon ?? 0, 2);
+                            double saldoConIgtf = Math.Round(TB_CAORDSER.OrSer_Saldo + Convert.ToDouble(_L_Facturacion.TotalIgtf(DgvAbonos)), 2);
+                            if (tieneProm259 && totalOrdenUsd > 300 && TotalAbono >= saldoConIgtf)
+                            {
+                                mensaje = "No se puede emitir la factura de esta orden sin un abono previo";
+                                rept = "Error";
+                                _FrmMensajes.co = 2;
+                                _FrmMensajes.avisomensaje(mensaje);
+                                _FrmMensajes.ShowDialog();
+                                return;
+                            }
+
                             if ((TotalAbono >= Convert.ToDouble(MinAbono) || exentoAuthPorProm259) && TotalAbono <= Math.Round(TB_CAORDSER.OrSer_Saldo + Convert.ToDouble(_L_Facturacion.TotalIgtf(DgvAbonos)), 2))
                             {
                                 //Se valida que sea factura manual  y que el campo este vacio y que vaya a facturar para que pueda dar error 
