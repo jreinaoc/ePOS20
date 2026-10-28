@@ -3128,7 +3128,7 @@ namespace CapaLogica.CargarOrdenes
                 {
                     ConteoParametros++;
 
-                    if (ConteoParametros > 20)
+                    if (ConteoParametros > 19)
                         break; // No exceder el límite de 20 parámetros
 
                     string nombreParametro = $"@PARAMETRO{ConteoParametros:D2}";
@@ -3136,7 +3136,7 @@ namespace CapaLogica.CargarOrdenes
                 }
 
                 // Completar los parámetros restantes con null si no llegamos a 20
-                for (int i = parametrosUsados +1 ; i <= 20; i++)
+                for (int i = parametrosUsados +1 ; i <= 19; i++)
                 {
                     string nombreParametro = $"@PARAMETRO{i:D2}";
                     if (!parametros.ContainsKey(nombreParametro))
@@ -3146,6 +3146,13 @@ namespace CapaLogica.CargarOrdenes
                 }
 
                 // Llamar a la función AplicarPromociones
+                // Slot 20 RESERVADO para Cod_DetVta: cualquier tipo de venta (actual o
+                // futuro, p. ej. "08" Trabajo Convencional Reservado) llega a los SPs de
+                // promocion sin modificar el ejecutable. Los SPs que no declaren el
+                // parametro simplemente lo ignoran (el dispatcher solo se lo pasa a los
+                // SPs que lo incluyen en su firma).
+                parametros["@PARAMETRO20"] = Cod_DetVta;
+
                 DataSet resultado = _D_Articulos.AplicarPromociones(CodPromo,parametros);
 
             // Verificar si la promoción aplica
@@ -3269,6 +3276,62 @@ namespace CapaLogica.CargarOrdenes
             string Cristal = ArticulosEvaluados.ContainsKey("@PARAMETRO02") ? ArticulosEvaluados["@PARAMETRO02"] : string.Empty;
             string LC = ArticulosEvaluados.ContainsKey("@PARAMETRO03") ? ArticulosEvaluados["@PARAMETRO03"] : string.Empty;
 
+            // Politica GENERAL para el descuento de montura / lente de sol (lineas M y L).
+            // El descuento a TODAS las lineas M/L aplica UNICAMENTE a venta directa
+            // (CodVenta "001"). En convencional, contacto, reparacion, etc. se mantiene el
+            // comportamiento anterior: solo la primera linea M/L recibe el descuento.
+            //
+            // Para venta directa, el SP de cada promocion decide a traves de sus columnas:
+            // 1) Contrato explicito: si devuelve DCTO_ML_TODAS_LINEAS (0/1), manda ese valor.
+            // 2) Deduccion automatica: si no trae el contrato, se generaliza solo cuando el
+            //    descuento es un porcentaje real (PORCDCTO > 0) y PRECIOMONT_DESC coincide
+            //    con aplicar ese porcentaje a PRECIOMONT (tolerancia por redondeo).
+            // Asi una promocion nueva solo requiere su SP y su registro en pEvaluoPromociones /
+            // TB_PROMOCIONES, sin modificar el ejecutable.
+            bool esVentaDirecta = string.Equals(glbTipoTrabajo, "001", StringComparison.OrdinalIgnoreCase);
+
+            DataTable promoTableML = dsLl1so.Tables[0];
+            DataRow promoRowML = promoTableML.Rows[0];
+
+            bool tieneContratoML = promoTableML.Columns.Contains("DCTO_ML_TODAS_LINEAS")
+                && promoRowML["DCTO_ML_TODAS_LINEAS"] != DBNull.Value;
+
+            bool aplicaDctoMLTodasLineas = false;
+            if (esVentaDirecta && tieneContratoML)
+            {
+                aplicaDctoMLTodasLineas = Convert.ToBoolean(promoRowML["DCTO_ML_TODAS_LINEAS"]);
+            }
+
+            decimal porcDctoML = 0;
+            if (promoTableML.Columns.Contains("PORCDCTO") && promoRowML["PORCDCTO"] != DBNull.Value)
+            {
+                porcDctoML = Convert.ToDecimal(promoRowML["PORCDCTO"]);
+            }
+
+            if (esVentaDirecta && !tieneContratoML && porcDctoML > 0
+                && promoTableML.Columns.Contains("PRECIOMONT") && promoRowML["PRECIOMONT"] != DBNull.Value
+                && promoTableML.Columns.Contains("PRECIOMONT_DESC") && promoRowML["PRECIOMONT_DESC"] != DBNull.Value)
+            {
+                decimal precioMonturaPromo = Convert.ToDecimal(promoRowML["PRECIOMONT"]);
+                decimal precioMonturaDescPromo = Convert.ToDecimal(promoRowML["PRECIOMONT_DESC"]);
+                decimal precioMonturaEsperado = Math.Round(precioMonturaPromo - (precioMonturaPromo * porcDctoML / 100), 2);
+
+                // Tolerancia por el redondeo a 2 decimales del SP.
+                if (Math.Abs(precioMonturaDescPromo - precioMonturaEsperado) <= 0.02m)
+                {
+                    aplicaDctoMLTodasLineas = true;
+                }
+            }
+
+            // Precio unitario fijo que se aplicaria a todas las lineas M/L cuando el SP
+            // marca el contrato pero no expresa el descuento como porcentaje.
+            decimal? precioMLFijoPromo = null;
+            if (aplicaDctoMLTodasLineas && porcDctoML <= 0
+                && promoTableML.Columns.Contains("PRECIOMONT_DESC") && promoRowML["PRECIOMONT_DESC"] != DBNull.Value)
+            {
+                precioMLFijoPromo = Convert.ToDecimal(promoRowML["PRECIOMONT_DESC"]);
+            }
+
             // Recorrer las filas del DataGridView
             foreach (DataGridViewRow row in DgvArticulo.Rows)
             {
@@ -3331,9 +3394,35 @@ namespace CapaLogica.CargarOrdenes
                             if (codigo == Montura)
                             {
                                 row.Cells["TienePromo"].Value = "Si";
-                                row.Cells["ART_PVP"].Value = (decimal)(dsLl1so.Tables[0].Rows[0]["PRECIOMONT_DESC"]);
-                                row.Cells["Total"].Value = (decimal)((decimal)dsLl1so.Tables[0].Rows[0]["PRECIOMONT_DESC"] * Convert.ToDecimal(row.Cells["ART_EXIST"].Value));
-                                row.Cells["CodPromo"].Value = dsLl1so.Tables[0].Rows[0]["CODPROM"];
+                                row.Cells["ART_PVP"].Value = (decimal)(promoRowML["PRECIOMONT_DESC"]);
+                                row.Cells["Total"].Value = (decimal)((decimal)promoRowML["PRECIOMONT_DESC"] * Convert.ToDecimal(row.Cells["ART_EXIST"].Value));
+                                row.Cells["CodPromo"].Value = promoRowML["CODPROM"];
+                                row.Cells["PromoEvaluada"].Value = "Si";
+                                PromoAplicada = true;
+                            }
+                            else if (aplicaDctoMLTodasLineas && (porcDctoML > 0 || precioMLFijoPromo.HasValue))
+                            {
+                                // Lineas M/L adicionales (p. ej. venta directa con varios lentes
+                                // de sol): aplicar el mismo descuento definido por el SP.
+                                // Se calcula sobre PrecioViejo (precio original de la fila) para
+                                // que el descuento sea idempotente si la promo se re-evalua.
+                                decimal precioDesc;
+                                if (porcDctoML > 0)
+                                {
+                                    decimal precioOriginal = (row.Cells["PrecioViejo"].Value != null && row.Cells["PrecioViejo"].Value != DBNull.Value)
+                                        ? Convert.ToDecimal(row.Cells["PrecioViejo"].Value)
+                                        : Convert.ToDecimal(row.Cells["ART_PVP"].Value);
+                                    precioDesc = Math.Round(precioOriginal - (precioOriginal * porcDctoML / 100), 2);
+                                }
+                                else
+                                {
+                                    precioDesc = precioMLFijoPromo.Value;
+                                }
+
+                                row.Cells["TienePromo"].Value = "Si";
+                                row.Cells["ART_PVP"].Value = precioDesc;
+                                row.Cells["Total"].Value = precioDesc * Convert.ToDecimal(row.Cells["ART_EXIST"].Value);
+                                row.Cells["CodPromo"].Value = promoRowML["CODPROM"];
                                 row.Cells["PromoEvaluada"].Value = "Si";
                                 PromoAplicada = true;
                             }

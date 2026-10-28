@@ -736,7 +736,11 @@ namespace CapaLogica.Servicios
                 }
 
                 // Validación de rango de adición
-                if ((examen.ADDI != 0m) && (examen.ADDD < 0.75m || examen.ADDI > 3.5m))
+                bool validarAdicionDerecha = cbOjo.Text == "Derecho" || cbOjo.Text == "Ambos";
+                bool validarAdicionIzquierda = cbOjo.Text == "Izquierdo" || cbOjo.Text == "Ambos";
+
+                if ((validarAdicionDerecha && examen.ADDD != 0m && (examen.ADDD < 0.75m || examen.ADDD > 3.5m)) ||
+                    (validarAdicionIzquierda && examen.ADDI != 0m && (examen.ADDI < 0.75m || examen.ADDI > 3.5m)))
                 {
                     mostrarError($"Valor inválido para la adición, rango entre {0.75} y {3.5}. Modifíquelo, Agregue o Seleccione otro.");
                     return false;

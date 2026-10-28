@@ -4166,6 +4166,7 @@ else if (tabControl.SelectedIndex == 1)
                 _L_Trabajo.AgregarTrabajo(nuevoTrabajo);
 
                 // Validar Tipo de Ojo Y Tipo de Vision 
+                Dgv_Pnl2_conv.EndEdit();
                 LLenarEntidadExamenFitcon();
                 List<TB_FICCONV> nuevoFiccont2 = _D_Articulo.ObtenerRx(Txt_Pnl2_Cedula.Text.Substring(0, 1), Txt_Pnl2_Cedula.Text.Substring(2, Txt_Pnl2_Cedula.Text.Length - 2), codSucursal, Convert.ToInt32( Txt_Tap2_Examen.Text));
                 bool Respuesta2 = _Asignar_Rx.ValidarExamenOptico(mostrarError, mostrarPregunta, _TRABAJO, nuevoExamen, nuevoFiccont2, ObtenerTiposVision().visionDerecha, ObtenerTiposVision().visionIzquierda, Cbx_Tap2_Ojo, Cbx_Pnl2_Trbajo,
@@ -5703,6 +5704,12 @@ else if (tabControl.SelectedIndex == 1)
             else if (Cbx_Pnl2_Trbajo.SelectedValue.ToString() == "01" || Cbx_Pnl2_Trbajo.SelectedValue.ToString() == "08")
             {
                 chkSugerencia.Enabled = true;
+                Lbl_Pnl2_Fecha_Ofre.Visible = true;
+                Txt_Pnl2_Fecha_Ofre.Visible = true;
+                Cbx_Pnl2_Laboratorio.Visible = true;
+                Lbl_Pnl2_Laboratorio.Visible = true;
+                Lbl_Pnl2_Servicio.Visible = true;
+                Cbx_Pnl2_Servicio.Visible = true;
             }
             else
             {
@@ -12411,7 +12418,12 @@ if (e.KeyCode == Keys.Enter)
 
             if (validarvacioExam())
             {
-
+                // El grid es ordenable: se fuerza Derecho/Izquierdo antes de leer por indice.
+                Dgv_Pnl2_conv.EndEdit();
+                if (Dgv_Pnl2_conv.Columns.Contains("Ojo") && Dgv_Pnl2_conv.Rows.Count >= 2)
+                {
+                    Dgv_Pnl2_conv.Sort(Dgv_Pnl2_conv.Columns["Ojo"], System.ComponentModel.ListSortDirection.Ascending);
+                }
 
                 if (Txt_Tap2_Examen.Text == "0")
                 {
@@ -16053,6 +16065,15 @@ if (e.KeyCode == Keys.Enter)
 
             nuevoFicconv = new TB_FICCONVCTE();
             nuevoExamen = new TB_EXAMENCTE();
+
+            // El grid es ordenable. Si el usuario lo ordena, Rows[0]/Rows[1] dejan
+            // de ser Derecho/Izquierdo y se intercambian ADDD/ADDI (y el resto de
+            // campos). Se fuerza el orden Derecho, Izquierdo antes de leerlo.
+            Dgv_Pnl2_conv.EndEdit();
+            if (Dgv_Pnl2_conv.Columns.Contains("Ojo") && Dgv_Pnl2_conv.Rows.Count >= 2)
+            {
+                Dgv_Pnl2_conv.Sort(Dgv_Pnl2_conv.Columns["Ojo"], System.ComponentModel.ListSortDirection.Ascending);
+            }
 
 
                 nuevoExamen.NUM_Examen = Convert.ToInt16( Txt_Tap2_Examen.Text);
