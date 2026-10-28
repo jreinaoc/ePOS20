@@ -678,11 +678,67 @@ namespace CapaLogica.CierreCaja_Logica
             System.IO.File.AppendAllText(ruta, entrada + Environment.NewLine);
         }
 
-        public bool BuscoAsistencia(string fecha, Func<string, string, DialogResult> mostrarPregunta, Action<string> mostrarError, SqlCommand sqlCom = null)
+        public DataTable ObtenerAsistenciaCarnet(string carnet, string fecha, string sucursal)
+        {
+            return _D_CierreCaja.ObtenerAsistenciaCarnet(carnet, fecha, sucursal);
+        }
+
+        public bool InsertarAsistenciaManual(string codUsr, string sucursal, string carnet, string fecha,
+            string asisDia, string horaEntrada, string usuarioCrea)
+        {
+            return _D_CierreCaja.InsertarAsistenciaManual(codUsr, sucursal, carnet, fecha, asisDia, horaEntrada, usuarioCrea);
+        }
+
+        public bool ActualizarHoraAsistencia(string columna, string hora, string sucursal, string codUsr,
+            string carnet, string fecha, string usuarioMod)
+        {
+            return _D_CierreCaja.ActualizarHoraAsistencia(columna, hora, sucursal, codUsr, carnet, fecha, usuarioMod);
+        }
+
+        public string VerificarUltimaSalida(string codUsr)
+        {
+            return _D_CierreCaja.VerificarUltimaSalida(codUsr);
+        }
+
+        public string ObtenerParametro(string parametro)
+        {
+            return _D_DetalleOrden.TB_PARAMETRO(parametro);
+        }
+
+        public string DiaActual()
+        {
+            switch (DateTime.Today.DayOfWeek)
+            {
+                case DayOfWeek.Monday: return "Lunes";
+                case DayOfWeek.Tuesday: return "Martes";
+                case DayOfWeek.Wednesday: return "Miercoles";
+                case DayOfWeek.Thursday: return "Jueves";
+                case DayOfWeek.Friday: return "Viernes";
+                case DayOfWeek.Saturday: return "Sabado";
+                default: return "Domingo";
+            }
+        }
+
+        public string HoraActual()
+        {
+            DateTime now = DateTime.Now;
+            int hora = now.Hour;
+            int minuto = now.Minute;
+            string min = minuto < 10 ? "0" + minuto.ToString() : minuto.ToString();
+
+            if (hora < 12)
+                return hora.ToString() + ":" + min + " am";
+            if (hora > 12)
+                return (hora - 12).ToString() + ":" + min + " pm";
+            return hora.ToString() + ":" + min + " pm";
+        }
+
+        public bool BuscoAsistencia(string fecha, Func<string, string, DialogResult> mostrarPregunta, Action<string> mostrarError, SqlCommand sqlCom = null, Action<string> mostrarErrorAsistencia = null)
         {
             try
             {
                 bool OkAsis = false;
+
 
                 // EH: 24/05/2021 Actualizar lista de asistencia del marca huella
                 string IActivarAsisDia = _D_DetalleOrden.TB_PARAMETRO("ActivarAsisDia"); // eh: 25/05/2021
@@ -713,7 +769,10 @@ namespace CapaLogica.CierreCaja_Logica
                         if (IActivarAsisDia == "1") // EPOS
                         {
                             // ********** Antigua ****************************************
-                            mostrarError("No ha marcado asistencia para el día de hoy");
+                            if (mostrarErrorAsistencia != null)
+                                mostrarErrorAsistencia("No ha marcado asistencia para el día de hoy");
+                            else
+                                mostrarError("No ha marcado asistencia para el día de hoy");
 
                             //DialogResult x = mostrarPregunta("No ha marcado asistencia para el día de hoy, desea hacerlo ahora?", "Falta la Asistencia");
                             //if (x == DialogResult.Yes)
@@ -818,7 +877,7 @@ namespace CapaLogica.CierreCaja_Logica
             }
         }
 
-        public bool BuscoAsistencia3(string fecha, Func<string, string, DialogResult> mostrarPregunta, Action<string> mostrarError, SqlCommand sqlCom = null)
+        public bool BuscoAsistencia3(string fecha, Func<string, string, DialogResult> mostrarPregunta, Action<string> mostrarError, SqlCommand sqlCom = null, Action<string> mostrarErrorAsistencia = null)
         {
             try
             {
@@ -854,7 +913,10 @@ namespace CapaLogica.CierreCaja_Logica
                         if (IActivarAsisDia == "1") // EPOS
                         {
                             // ********** Antigua ****************************************
-                            mostrarError("No ha marcado asistencia para el día de hoy");
+                            if (mostrarErrorAsistencia != null)
+                                mostrarErrorAsistencia("No ha marcado asistencia para el día de hoy");
+                            else
+                                mostrarError("No ha marcado asistencia para el día de hoy");
 
                             //DialogResult x = mostrarPregunta("No ha marcado asistencia para el día de hoy, desea hacerlo ahora?", "Falta la Asistencia");
                             //if (x == DialogResult.Yes)

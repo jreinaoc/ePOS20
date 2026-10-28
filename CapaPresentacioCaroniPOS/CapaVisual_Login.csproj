@@ -347,6 +347,12 @@
     <Compile Include="FrmMensajes.Designer.cs">
       <DependentUpon>FrmMensajes.cs</DependentUpon>
     </Compile>
+    <Compile Include="FrmAsistencia.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FrmAsistencia.Designer.cs">
+      <DependentUpon>FrmAsistencia.cs</DependentUpon>
+    </Compile>
     <Compile Include="FrmMostrarReporte.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -470,6 +476,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="FrmMensajes.resx">
       <DependentUpon>FrmMensajes.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FrmAsistencia.resx">
+      <DependentUpon>FrmAsistencia.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="FrmMostarDeclaracion.resx">
       <DependentUpon>FrmMostarDeclaracion.cs</DependentUpon>

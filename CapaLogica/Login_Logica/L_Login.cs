@@ -41,6 +41,33 @@ namespace CapaLogica.Login_Logica
 
         }
 
+        /// <summary>
+        /// Autentica un usuario para el formulario de asistencia sin modificar la sesion
+        /// (TB_USUARIO). Devuelve la fila del usuario o null si las credenciales no son validas.
+        /// </summary>
+        public DataRow AutenticarAsistencia(string login, string password)
+        {
+            try
+            {
+                stringBuilder.Clear();
+
+                DataRow usuario = _usuario.ObtenerUsuarioPorLogin(login);
+                if (usuario == null)
+                    return null;
+
+                string hash = L_EncriptarDesEscriptar.Encriptar(login + password);
+                if (Convert.ToString(usuario["USER_HASH"]) != hash)
+                    return null;
+
+                return usuario;
+            }
+            catch (Exception ex)
+            {
+                stringBuilder.Append(Environment.NewLine + string.Format("Error: {0}", ex.Message));
+                return null;
+            }
+        }
+
         public bool BloquearUsuario(string IdUsuario)
         {
             try

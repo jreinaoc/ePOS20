@@ -229,7 +229,7 @@ namespace CapaVisual_Login
             }
 
             //**** Se creo una nueva Funcion para validar la Asistencia 
-            if (!_L_CierreCaja.BuscoAsistencia3(DateTime.Now.ToString("yyyyMMdd"), mostrarPregunta, mostrarError))
+            if (!_L_CierreCaja.BuscoAsistencia3(DateTime.Now.ToString("yyyyMMdd"), mostrarPregunta, mostrarError, mostrarErrorAsistencia: mostrarErrorAsistencia))
                 return;
 
             //if (!ValidarConfirmacionDivisas())
@@ -725,6 +725,11 @@ namespace CapaVisual_Login
             FrmMensajes.MostrarError(mensaje);
         }
 
+        private void mostrarErrorAsistencia(string mensaje)
+        {
+            FrmMensajes.MostrarErrorAsistencia(mensaje);
+        }
+
         private void btnPagoMovil_Click(object sender, EventArgs e)
         {
             pnlUtilitarios.Visible = false; 
@@ -783,7 +788,7 @@ namespace CapaVisual_Login
             ////}
 
             //**** Se creo una nueva Funcion para validar la Asistencia 
-            if (!_L_CierreCaja.BuscoAsistencia(DateTime.Now.ToString("yyyyMMdd"), mostrarPregunta, mostrarError))
+            if (!_L_CierreCaja.BuscoAsistencia(DateTime.Now.ToString("yyyyMMdd"), mostrarPregunta, mostrarError, mostrarErrorAsistencia: mostrarErrorAsistencia))
                 return;
 
             if (menuUtilitariosExpandido)
@@ -844,7 +849,7 @@ namespace CapaVisual_Login
 
 
             //**** Se creo una nueva Funcion para validar la Asistencia 
-            if (!_L_CierreCaja.BuscoAsistencia(DateTime.Now.ToString("yyyyMMdd"), mostrarPregunta, mostrarError))
+            if (!_L_CierreCaja.BuscoAsistencia(DateTime.Now.ToString("yyyyMMdd"), mostrarPregunta, mostrarError, mostrarErrorAsistencia: mostrarErrorAsistencia))
                 return;
 
 
@@ -859,7 +864,9 @@ namespace CapaVisual_Login
 
         private void btnCargarOrdenes_Click(object sender, EventArgs e)
         {
-            DataTable VerificaFechaHoraEnvio = _D_Inicio.VerificaFechaHoraEnvio(_D_Inicio.DiaActivo());
+            if (!_L_CierreCaja.BuscoAsistencia(DateTime.Now.ToString("yyyyMMdd"), mostrarPregunta, mostrarError, mostrarErrorAsistencia: mostrarErrorAsistencia))
+                return;
+                DataTable VerificaFechaHoraEnvio = _D_Inicio.VerificaFechaHoraEnvio(_D_Inicio.DiaActivo());
 
             string status = string.Empty; // Valor por defecto
 
@@ -1013,7 +1020,7 @@ namespace CapaVisual_Login
                 }
 
                 //**** Se creo una nueva Funcion para validar la Asistencia 
-                if (!_L_CierreCaja.BuscoAsistencia(DateTime.Now.ToString("yyyyMMdd"), mostrarPregunta,mostrarError))
+                if (!_L_CierreCaja.BuscoAsistencia(DateTime.Now.ToString("yyyyMMdd"), mostrarPregunta,mostrarError, mostrarErrorAsistencia: mostrarErrorAsistencia))
                     return;
 
                 //**********Funcion Vieja validar Asistencia ********************************************

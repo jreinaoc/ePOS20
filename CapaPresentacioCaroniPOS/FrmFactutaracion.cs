@@ -234,6 +234,11 @@ namespace CapaVisual_Login
             FrmMensajes.MostrarError(mensaje);
         }
 
+        private void mostrarErrorAsistencia(string mensaje)
+        {
+            FrmMensajes.MostrarErrorAsistencia(mensaje);
+        }
+
         private void btnIngresar_Click(object sender, EventArgs e)
         {
             //Validar que no haya sido facturada, para casos donde tienen 2 impresoras fiscales  y la emiten al mismo tiempo, sale por una pc/impresora y en la otra pc/impresora sale anulada y queda por pagar, cuando le vuelven a dar procesar debe validar que no fue facturada previamente
@@ -333,7 +338,7 @@ namespace CapaVisual_Login
                 }
 
                 //**** Se creo una nueva Funcion para validar la Asistencia 
-                if (!_L_CierreCaja.BuscoAsistencia(DateTime.Now.ToString("yyyyMMdd"), mostrarPregunta, mostrarError))
+                if (!_L_CierreCaja.BuscoAsistencia(DateTime.Now.ToString("yyyyMMdd"), mostrarPregunta, mostrarError, mostrarErrorAsistencia: mostrarErrorAsistencia))
                     return;
             }
 

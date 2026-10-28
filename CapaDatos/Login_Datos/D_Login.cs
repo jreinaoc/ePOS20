@@ -50,6 +50,28 @@ namespace CapaDatos.Login_Datos
         }
 
 
+        public DataRow ObtenerUsuarioPorLogin(string login)
+        {
+            try
+            {
+                SqlCommand cmd = new SqlCommand(
+                    "SELECT COD_USR, COD_EMPLEADO, USER_NOMBRE, USER_APELLIDO, USER_ST, USER_HASH, COD_SUCURSAL " +
+                    "FROM TB_USUARIO WHERE COD_EMPLEADO = @usuario", cn.LeerCadena());
+                cmd.CommandType = CommandType.Text;
+                cmd.Parameters.AddWithValue("@usuario", login);
+
+                DataTable dt = new DataTable();
+                SqlDataAdapter da = new SqlDataAdapter(cmd);
+                da.Fill(dt);
+
+                return dt.Rows.Count > 0 ? dt.Rows[0] : null;
+            }
+            catch (Exception ex)
+            {
+                return null;
+            }
+        }
+
         public string PaswordSistema()
         {
             SqlCommand cmd = new SqlCommand("SELECT HASH from TB_CLAVESISTEMAS where Mes= @MesActual", cn.LeerCadena());

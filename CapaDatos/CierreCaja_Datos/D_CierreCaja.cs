@@ -464,6 +464,172 @@ namespace CapaDatos.CierreCaja_Datos
 
 
 
+        public DataTable ObtenerAsistenciaCarnet(string carnet, string fecha, string sucursal, SqlCommand command = null)
+        {
+            try
+            {
+                if (command == null)
+                {
+                    SqlConnection connection = cn.LeerCadena();
+                    command = connection.CreateCommand();
+                }
+                SqlCommand cmd = command;
+                cmd.Parameters.Clear();
+                cmd.CommandText = @"SELECT COD_USR, COD_SUCURSAL, COD_EMPLEADO, FECHA, ASIS_DIA,
+                                           HORAENTRADAT1, HORASALIDAT1, HORAENTRADAT2, HORASALIDAT2,
+                                           HORAENTRADAT3, HORASALIDAT3
+                                    FROM TB_ASISTENCIA
+                                    WHERE COD_EMPLEADO = @Carnet AND FECHA = @Fecha AND COD_SUCURSAL = @Sucursal";
+                cmd.CommandType = CommandType.Text;
+                cmd.Parameters.AddWithValue("@Carnet", carnet);
+                cmd.Parameters.AddWithValue("@Fecha", fecha);
+                cmd.Parameters.AddWithValue("@Sucursal", sucursal);
+
+                DataTable dt = new DataTable();
+                SqlDataAdapter da = new SqlDataAdapter(cmd);
+                da.Fill(dt);
+                cmd.Parameters.Clear();
+                return dt;
+            }
+            catch (Exception ex)
+            {
+                EscribirLog(ex.Message.ToString());
+                return null;
+            }
+        }
+
+        public bool InsertarAsistenciaManual(string codUsr, string sucursal, string carnet, string fecha,
+            string asisDia, string horaEntrada, string usuarioCrea, SqlCommand command = null)
+        {
+            SqlConnection connection = null;
+            try
+            {
+                SqlCommand cmd;
+                if (command == null)
+                {
+                    connection = cn.LeerCadena();
+                    cmd = connection.CreateCommand();
+                }
+                else
+                {
+                    cmd = command;
+                }
+                cmd.Parameters.Clear();
+                cmd.CommandText = @"INSERT INTO TB_ASISTENCIA
+                                    (COD_USR, COD_SUCURSAL, COD_EMPLEADO, FECHA, ASIS_DIA, HORAENTRADAT1, ASIS_Fec_Crea, USER_Crea)
+                                    VALUES (@CodUsr, @Sucursal, @Carnet, @Fecha, @AsisDia, @Hora, @FecCrea, @UserCrea)";
+                cmd.CommandType = CommandType.Text;
+                cmd.Parameters.AddWithValue("@CodUsr", codUsr);
+                cmd.Parameters.AddWithValue("@Sucursal", sucursal);
+                cmd.Parameters.AddWithValue("@Carnet", carnet);
+                cmd.Parameters.AddWithValue("@Fecha", fecha);
+                cmd.Parameters.AddWithValue("@AsisDia", asisDia);
+                cmd.Parameters.AddWithValue("@Hora", horaEntrada);
+                cmd.Parameters.AddWithValue("@FecCrea", DateTime.Today);
+                cmd.Parameters.AddWithValue("@UserCrea", usuarioCrea);
+
+                int rows = cmd.ExecuteNonQuery();
+                cmd.Parameters.Clear();
+                return rows > 0;
+            }
+            catch (Exception ex)
+            {
+                EscribirLog(ex.Message.ToString());
+                return false;
+            }
+            finally
+            {
+                if (connection != null)
+                    connection.Close();
+            }
+        }
+
+        public bool ActualizarHoraAsistencia(string columna, string hora, string sucursal, string codUsr,
+            string carnet, string fecha, string usuarioMod, SqlCommand command = null)
+        {
+            SqlConnection connection = null;
+            try
+            {
+                string[] columnasPermitidas = { "HORASALIDAT1", "HORAENTRADAT2", "HORASALIDAT2" };
+                if (Array.IndexOf(columnasPermitidas, columna) < 0)
+                    return false;
+
+                SqlCommand cmd;
+                if (command == null)
+                {
+                    connection = cn.LeerCadena();
+                    cmd = connection.CreateCommand();
+                }
+                else
+                {
+                    cmd = command;
+                }
+                cmd.Parameters.Clear();
+                cmd.CommandText = $@"UPDATE TB_ASISTENCIA
+                                     SET {columna} = @Hora, ASIS_Fec_Mod = @FecMod, USER_Mod = @UserMod
+                                     WHERE COD_SUCURSAL = @Sucursal AND COD_USR = @CodUsr
+                                       AND FECHA = @Fecha AND COD_EMPLEADO = @Carnet";
+                cmd.CommandType = CommandType.Text;
+                cmd.Parameters.AddWithValue("@Hora", hora);
+                cmd.Parameters.AddWithValue("@FecMod", DateTime.Today);
+                cmd.Parameters.AddWithValue("@UserMod", usuarioMod);
+                cmd.Parameters.AddWithValue("@Sucursal", sucursal);
+                cmd.Parameters.AddWithValue("@CodUsr", codUsr);
+                cmd.Parameters.AddWithValue("@Fecha", fecha);
+                cmd.Parameters.AddWithValue("@Carnet", carnet);
+
+                int rows = cmd.ExecuteNonQuery();
+                cmd.Parameters.Clear();
+                return rows > 0;
+            }
+            catch (Exception ex)
+            {
+                EscribirLog(ex.Message.ToString());
+                return false;
+            }
+            finally
+            {
+                if (connection != null)
+                    connection.Close();
+            }
+        }
+
+        public string VerificarUltimaSalida(string codUsr, SqlCommand command = null)
+        {
+            SqlConnection connection = null;
+            try
+            {
+                SqlCommand cmd;
+                if (command == null)
+                {
+                    connection = cn.LeerCadena();
+                    cmd = connection.CreateCommand();
+                }
+                else
+                {
+                    cmd = command;
+                }
+                cmd.Parameters.Clear();
+                cmd.CommandText = "SP_VERIFICA_ULTIMA_SALIDA";
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.AddWithValue("@Usuario", codUsr);
+
+                object result = cmd.ExecuteScalar();
+                cmd.Parameters.Clear();
+                return result == null ? "1" : Convert.ToString(result);
+            }
+            catch (Exception ex)
+            {
+                EscribirLog(ex.Message.ToString());
+                return "1";
+            }
+            finally
+            {
+                if (connection != null)
+                    connection.Close();
+            }
+        }
+
         public DataTable ConsultaOsDia(DateTime fecha, string suc, SqlCommand command = null)
         {
             try

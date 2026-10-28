@@ -112,6 +112,39 @@ namespace CapaVisual_Login
                 BtnSi.Enabled = true;
             }
 
+            if (co == 4)
+            {
+                Size = new System.Drawing.Size(402, 254);
+                this.BtnSi.BackColor = Color.Aquamarine;
+                this.BtnSi.Text = "Marcar asistencia";
+                this.BtnSi.Font = new Font("Century Gothic", 11, FontStyle.Bold, GraphicsUnit.Point);
+                this.BtnSi.Location = new System.Drawing.Point(180, 190);
+                this.BtnSi.Size = new System.Drawing.Size(170, 30);
+                this.BtnSi.FlatStyle = FlatStyle.Flat;
+                this.BtnSi.FlatAppearance.BorderSize = 0;
+
+                this.BtnNo.BackColor = Color.IndianRed;
+                this.BtnNo.Text = "Cancelar";
+                this.BtnNo.Font = new Font("Century Gothic", 11, FontStyle.Bold, GraphicsUnit.Point);
+                this.BtnNo.Location = new System.Drawing.Point(52, 190);
+                this.BtnNo.Size = new System.Drawing.Size(110, 30);
+                this.BtnNo.FlatStyle = FlatStyle.Flat;
+                this.BtnNo.FlatAppearance.BorderSize = 0;
+
+                LblMensaje.Location = new System.Drawing.Point(100, 50);
+                LblMensaje.TextAlign = ContentAlignment.MiddleCenter;
+                LogoError.Visible = true;
+
+                this.Controls.Add(BtnSi);
+                this.Controls.Add(BtnNo);
+                BtnSi.Click += BtnSi_Click;
+                BtnNo.Click += BtnNo_Click;
+                Btacept.Visible = false;
+                BtnNo.Visible = true;
+                BtnSi.Visible = true;
+                BtnSi.Enabled = true;
+            }
+
         }
 
 
@@ -146,6 +179,34 @@ namespace CapaVisual_Login
             form.co = 2; // co = 2 para error
             form.avisomensaje(mensaje);
             form.ShowDialog();
+        }
+
+        public static void MostrarInformacion(string mensaje)
+        {
+            var form = new FrmMensajes();
+            form.co = 1; // co = 1 para informacion (solo Aceptar)
+            form.avisomensaje(mensaje);
+            form.ShowDialog();
+        }
+
+        /// <summary>
+        /// Muestra el error de asistencia con un botón adicional "Marcar asistencia".
+        /// Si el usuario lo pulsa, abre el formulario FrmAsistencia en modal.
+        /// </summary>
+        public static void MostrarErrorAsistencia(string mensaje)
+        {
+            var form = new FrmMensajes();
+            form.co = 4; // co = 4 para error con botón "Marcar asistencia"
+            form.avisomensaje(mensaje);
+
+            DialogResult resultado = form.ShowDialog();
+            if (resultado == DialogResult.OK)
+            {
+                using (var frmAsistencia = new FrmAsistencia())
+                {
+                    frmAsistencia.ShowDialog();
+                }
+            }
         }
 
         public static DialogResult MostrarPregunta(string mensaje, string titulo)
