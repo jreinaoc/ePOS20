@@ -10,6 +10,7 @@ using System.Windows.Forms;
 using CapaLogica.ListaOrden_Logica;
 using CapaDatos.DetalleOrden_Datos;
 using CapaDatos.Inicio_Datos;
+using CapaDatos.Anulacion;
 using BibliotecaAppEnvioEmail;
 using CapaLogica.DetalleOrden_Logica;
 using EnvioPagoMovil;
@@ -37,6 +38,7 @@ namespace CapaVisual_Login
         FrmClaveGerente _FrmClaveGerente = new FrmClaveGerente();
         private D_Inicio _D_Inicio = new D_Inicio();
         private D_DetalleOrden _D_DetalleOrden = new D_DetalleOrden();
+        private D_Anulacion _D_Anulacion = new D_Anulacion();
         private L_ListaOrdenes _ListaOrdenes = new L_ListaOrdenes();
         private L_Facturacion _L_Facturacion = new L_Facturacion();
         private FrmMensajes _FrmMensajes = new FrmMensajes();
@@ -546,17 +548,42 @@ namespace CapaVisual_Login
                                 //macAddress = _D_Inicio.ObtenerMacAddress();
                                 // string responseToken = Envio.getToken();
 
-                                string responseToken = Envio.getToken();
+                                string responseToken;
+                                try
+                                {
+                                    responseToken = Envio.getToken();
+                                }
+                                catch (Exception exToken)
+                                {
+                                    _D_Anulacion.CaragarAuditor(_D_Inicio.Sucursal(), "123", TB_USUARIO.COD_EMPLEADO,
+                                        $"Orden: {nroOrden}, IdAbono: {idAbono}, Endpoint: getToken, Error: {exToken.Message}");
+                                    throw;
+                                }
+
+                                _D_Anulacion.CaragarAuditor(_D_Inicio.Sucursal(), "119", TB_USUARIO.COD_EMPLEADO,
+                                    $"Orden: {nroOrden}, IdAbono: {idAbono}, Resultado: {(responseToken == "Permisos no válidos" ? "ERROR" : "OK")}, Mensaje: {(responseToken == "Permisos no válidos" ? responseToken : "Token obtenido")}");
 
                                 if ((responseToken != "Permisos no válidos"))
                                 {
                                     ResponseToken oModelToken = JsonConvert.DeserializeObject<ResponseToken>(responseToken);
                                     string token = oModelToken.access_token;
 
-                                    string responseSendPaymentB2P = Envio.sendPaymentB2P(token, cedula, telefono, monto, "", bancoEmisor, bancoReceptor, codSucursal, codSucursal, concepto);
-                                    // responseSendPaymentB2P = "";
-                                    ResponseSendPaymentB2P oModelsendPaymentB2P = JsonConvert.DeserializeObject<ResponseSendPaymentB2P>(responseSendPaymentB2P);
+                                    string responseSendPaymentB2P;
+                                    ResponseSendPaymentB2P oModelsendPaymentB2P;
+                                    try
+                                    {
+                                        responseSendPaymentB2P = Envio.sendPaymentB2P(token, cedula, telefono, monto, "", bancoEmisor, bancoReceptor, codSucursal, codSucursal, concepto);
+                                        oModelsendPaymentB2P = JsonConvert.DeserializeObject<ResponseSendPaymentB2P>(responseSendPaymentB2P);
+                                    }
+                                    catch (Exception exPago)
+                                    {
+                                        _D_Anulacion.CaragarAuditor(_D_Inicio.Sucursal(), "123", TB_USUARIO.COD_EMPLEADO,
+                                            $"Orden: {nroOrden}, IdAbono: {idAbono}, Endpoint: sendPaymentB2P, Error: {exPago.Message}");
+                                        throw;
+                                    }
 
+                                    _D_Anulacion.CaragarAuditor(_D_Inicio.Sucursal(), "120", TB_USUARIO.COD_EMPLEADO,
+                                        $"Orden: {nroOrden}, IdAbono: {idAbono}, Cedula: {cedula}, Telefono: {telefono}, MontoBs: {monto}, MontoRef: {montoRef}, Banco: {bancoReceptor}, success: {oModelsendPaymentB2P.success}, codigoConfirmacion: {oModelsendPaymentB2P.codigoConfirmacion}, codigoError: {oModelsendPaymentB2P.codigoError}, mensaje: {oModelsendPaymentB2P.descripcionError}");
 
                                     if (oModelsendPaymentB2P.success == "true")
                                     {
@@ -564,6 +591,8 @@ namespace CapaVisual_Login
                                         {
                                             string rep = _D_DetalleOrden.ActualizarPagoMovil(codSucursal, nroOrden, revision, idAbono, oModelsendPaymentB2P.codigoConfirmacion, "Transacción Exitosa", oModelsendPaymentB2P.codigoError);
 
+                                            _D_Anulacion.CaragarAuditor(_D_Inicio.Sucursal(), "121", TB_USUARIO.COD_EMPLEADO,
+                                                $"Orden: {nroOrden}, IdAbono: {idAbono}, Confirmacion: {oModelsendPaymentB2P.codigoConfirmacion}, MontoBs: {monto}, MontoRef: {montoRef}, Cedula: {cedula}");
 
                                             lblMensaje.ForeColor = Color.DarkGreen;
                                             lblMensaje.Text = "Transacción Exitosa: " + oModelsendPaymentB2P.codigoConfirmacion;
@@ -579,6 +608,10 @@ namespace CapaVisual_Login
                                         else
                                         {
                                             string rep = _D_DetalleOrden.ActualizarPagoMovil(codSucursal, nroOrden, revision, idAbono, oModelsendPaymentB2P.codigoConfirmacion, oModelsendPaymentB2P.descripcionError, oModelsendPaymentB2P.codigoError);
+
+                                            _D_Anulacion.CaragarAuditor(_D_Inicio.Sucursal(), "122", TB_USUARIO.COD_EMPLEADO,
+                                                $"Orden: {nroOrden}, IdAbono: {idAbono}, CodigoError: {oModelsendPaymentB2P.codigoError}, Mensaje: {oModelsendPaymentB2P.descripcionError}, MontoBs: {monto}, Cedula: {cedula}");
+
                                             btnlupa_Click_1(this, EventArgs.Empty);
                                             lblMensaje.ForeColor = Color.Red;
                                             lblMensaje.Text = "Transacción Fallida: Intente de nuevo";
@@ -589,6 +622,10 @@ namespace CapaVisual_Login
                                     else
                                     {
                                         string rep = _D_DetalleOrden.ActualizarPagoMovil(codSucursal, nroOrden, revision, idAbono, oModelsendPaymentB2P.codigoConfirmacion, oModelsendPaymentB2P.descripcionError, oModelsendPaymentB2P.codigoError);
+
+                                        _D_Anulacion.CaragarAuditor(_D_Inicio.Sucursal(), "122", TB_USUARIO.COD_EMPLEADO,
+                                            $"Orden: {nroOrden}, IdAbono: {idAbono}, CodigoError: {oModelsendPaymentB2P.codigoError}, Mensaje: {oModelsendPaymentB2P.descripcionError}, MontoBs: {monto}, Cedula: {cedula}");
+
                                         btnlupa_Click_1(this, EventArgs.Empty);
                                         //progressBar1.Value = 100;
                                         lblMensaje.ForeColor = Color.Red;
