@@ -6552,6 +6552,7 @@ if (e.KeyCode == Keys.Enter)
                 {
                     LimpiarCampos2();
                     Txt_Tap1_Nombre.Text = "";
+                    Txt_Tap1_Nombre.Enabled = false;
                     Txt_Tap1_Cedula.Enabled = true;
                     Cbx_Tap1_Nacionalidad.Enabled = true;
                 }
@@ -6559,6 +6560,7 @@ if (e.KeyCode == Keys.Enter)
                 if (string.IsNullOrEmpty(Txt_Tap1_Nombre.Text))
                 {
                     LimpiarCampos2();
+                    Txt_Tap1_Nombre.Enabled = false; // Permanece deshabilitado mientras se busca al cliente
                     // Llama al evento MouseLeave de Txt_Tap1_Cedula
                     Txt_Tap1_Cedula_MouseLeave(sender, e); // Llama al evento como si fuera un MouseLeave
                                                             // Establece el foco en Txt_Tap1_Nombre
@@ -6629,6 +6631,7 @@ if (e.KeyCode == Keys.Enter)
 
             if (string.IsNullOrEmpty(Txt_Tap1_Nombre.Text))
             {
+                Txt_Tap1_Nombre.Enabled = false; // Deshabilitado mientras se busca al cliente
 
 
 
@@ -6675,18 +6678,26 @@ if (e.KeyCode == Keys.Enter)
                         {
                             LimpiarCampos2();
                             llenarcampos();
+                            Txt_Tap1_Nombre.Enabled = true;
                             btnExamen.Enabled = true;
                         }
                         else
                         {
 
                             LimpiarCampos2();
+                            Txt_Tap1_Nombre.Enabled = false;
+
                             //llenarcampos();
                             // Opcionalmente, puedes limpiar las otras cajas de texto o deshabilitarlas.
                             // No se encontró en la BD local -> consultar el consolidado vía API
                             if (chkConsultaConsolidado.Checked)
                             {
                                 await BuscarClienteEnConsolidadoAsync(cedula, nacio);
+                            }
+                            else
+                            {
+                                // No está en local y no se consulta consolidado -> permitir escribir el nombre
+                                Txt_Tap1_Nombre.Enabled = true;
                             }
                         }
                     }
@@ -6799,6 +6810,7 @@ if (e.KeyCode == Keys.Enter)
                 return;
             }
             _consultandoConsolidado = true;
+            Txt_Tap1_Nombre.Enabled = false; // Se mantiene deshabilitado mientras consulta el consolidado
 
             try
             {
@@ -6840,7 +6852,6 @@ if (e.KeyCode == Keys.Enter)
                     // Nombre
                     if (!string.IsNullOrEmpty(cli.Nombre))
                     {
-                        Txt_Tap1_Nombre.Enabled = true;
                         Txt_Tap1_Nombre.Text = cli.Nombre;
                         Txt_Pnl_2_Nombre.Text = cli.Nombre;
                     }
@@ -6848,10 +6859,12 @@ if (e.KeyCode == Keys.Enter)
                     // Apellido (si el formulario tiene campo, no lo usa; se conserva en Txt_Tap1_Nombre)
                     if (!string.IsNullOrEmpty(cli.Apellido) && string.IsNullOrEmpty(Txt_Tap1_Nombre.Text))
                     {
-                        Txt_Tap1_Nombre.Enabled = true;
                         Txt_Tap1_Nombre.Text = cli.Apellido;
                         Txt_Pnl_2_Nombre.Text = cli.Apellido;
                     }
+
+                    // El cliente existe en el consolidado, pero se permite editar el nombre
+                    Txt_Tap1_Nombre.Enabled = true;
 
                     // Mail
                     if (!string.IsNullOrEmpty(cli.Mail))
@@ -6907,6 +6920,7 @@ if (e.KeyCode == Keys.Enter)
                     //  - 404 (confirmado) -> al Guardar se creará con POST
                     //  - 400/500 (API caída, timeout, sin config) -> NO se hace POST
                     //    porque no se pudo confirmar que el cliente no exista (evita duplicados).
+                    Txt_Tap1_Nombre.Enabled = true; // No existe o no hubo conexión -> captura manual del nombre
                     _clientePostPendiente = (resultado.StatusCode == 404);
 
                     _timerConsolidado.Stop();
@@ -6925,6 +6939,8 @@ if (e.KeyCode == Keys.Enter)
             }
             catch (Exception ex)
             {
+                // Sin conexión/fallo: se permite la captura manual del nombre
+                Txt_Tap1_Nombre.Enabled = true;
                 // Silencioso: no romper el flujo de carga de la orden
                 // (se deja el formulario limpio, igual que si no hubiera cliente)
             }

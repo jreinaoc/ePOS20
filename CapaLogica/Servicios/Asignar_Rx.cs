@@ -755,9 +755,10 @@ namespace CapaLogica.Servicios
 
                 // Validación de prisma y base prisma
                 if (((decimal)examenConv.PRISMAD == 0m && !String.IsNullOrEmpty(examenConv.PBASED)) ||
-                    ((decimal)examenConv.PRISMAI == 0m && !String.IsNullOrEmpty(examenConv.PBASEI)) ||
-                    (String.IsNullOrEmpty(examenConv.PBASED) && (decimal)examenConv.PRISMAD != 0m) ||
-                    (String.IsNullOrEmpty(examenConv.PBASEI) && (decimal)examenConv.PRISMAI != 0m))
+                    ((decimal)examenConv.PRISMAI == 0m && !String.IsNullOrEmpty(examenConv.PBASEI))) 
+                    //||
+                    //(String.IsNullOrEmpty(examenConv.PBASED) && (decimal)examenConv.PRISMAD != 0m) ||
+                    //(String.IsNullOrEmpty(examenConv.PBASEI) && (decimal)examenConv.PRISMAI != 0m))
                 {
                     mostrarError("Este examen debe poseer valor en Prisma si existe valor para la Base Prisma y viceversa. Modifíquelo, Agregue o Seleccione otro.");
                     return false;

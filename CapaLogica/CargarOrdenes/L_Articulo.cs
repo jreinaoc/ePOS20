@@ -3153,6 +3153,11 @@ namespace CapaLogica.CargarOrdenes
                 // SPs que lo incluyen en su firma).
                 parametros["@PARAMETRO20"] = Cod_DetVta;
 
+                // Identifica la aplicacion de origen para el dispatcher pEvaluoPromociones.
+                // Las promociones existentes no reciben esta clave: solo la usa el
+                // dispatcher para decidir que SP de promocion invocar.
+                parametros["@ORIGEN_APP"] = "EPOS";
+
                 DataSet resultado = _D_Articulos.AplicarPromociones(CodPromo,parametros);
 
             // Verificar si la promoción aplica

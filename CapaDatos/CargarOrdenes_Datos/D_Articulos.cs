@@ -1514,7 +1514,29 @@ EXEC pValidoParametrosCRT
                 command = connection.CreateCommand();
             }
 
-            SqlCommand cmd = command;
+            try
+            {
+                return EjecutarEvaluoPromociones(command, CODPROMO, parametros);
+            }
+            catch (SqlException ex) when (ex.Number == 8144
+                                          && parametros != null
+                                          && parametros.ContainsKey("@ORIGEN_APP"))
+            {
+                // Compatibilidad con bases de datos que aun tienen la version anterior de
+                // pEvaluoPromociones (sin @ORIGEN_APP): SQL Server responde 8144
+                // ("too many arguments") cuando se envia un parametro no declarado.
+                // Se reintenta UNA sola vez sin @ORIGEN_APP. Si el reintento falla,
+                // la excepcion se propaga al llamador.
+                Dictionary<string, string> parametrosSinOrigen =
+                    new Dictionary<string, string>(parametros);
+                parametrosSinOrigen.Remove("@ORIGEN_APP");
+
+                return EjecutarEvaluoPromociones(command, CODPROMO, parametrosSinOrigen);
+            }
+        }
+
+        private DataSet EjecutarEvaluoPromociones(SqlCommand cmd, string CODPROMO, Dictionary<string, string> parametros)
+        {
             cmd.Parameters.Clear();
             cmd.CommandText = "pEvaluoPromociones";
             cmd.CommandType = CommandType.StoredProcedure;
@@ -1531,11 +1553,18 @@ EXEC pValidoParametrosCRT
                 }
             }
 
-            SqlDataAdapter da = new SqlDataAdapter(cmd);
-            DataSet dts = new DataSet();
-            da.Fill(dts);
-            cmd.Parameters.Clear();
-            return dts;
+            try
+            {
+                SqlDataAdapter da = new SqlDataAdapter(cmd);
+                DataSet dts = new DataSet();
+                da.Fill(dts);
+                return dts;
+            }
+            finally
+            {
+                // Limpiar siempre: el reintento por 8144 reutiliza el mismo SqlCommand.
+                cmd.Parameters.Clear();
+            }
         }
 
         public DataSet ObtenerTipoArticulo(SqlCommand command = null)
