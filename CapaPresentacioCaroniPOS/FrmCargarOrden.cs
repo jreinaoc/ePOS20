@@ -5047,6 +5047,9 @@ else if (tabControl.SelectedIndex == 1)
             // Evento click para reintento de consulta al consolidado (timeout)
             Txt_Tap1_Nombre.Click += Txt_Tap1_Nombre_Click_Retry;
 
+            // El nombre permanece bloqueado mientras la consulta al consolidado esté activa.
+            chkConsultaConsolidado.CheckedChanged += chkConsultaConsolidado_CheckedChanged;
+
             // Al interactuar con cualquier campo del Tab1, se limpia el mensaje informativo
             // de quorum (timeout o "no registrado") para que no se guarde como nombre.
             Txt_Tap1_Cedula.Enter += (s, ev) => LimpiarMensajeConsolidado();
@@ -8529,7 +8532,8 @@ if (e.KeyCode == Keys.Enter)
             Txt_Tap1_Edad.Enabled = true;
             Txt_Tap1_Email.Enabled = true;
             Dtp_Tap1_Nacimiento.Enabled = true;
-            Txt_Tap1_Nombre.Enabled = true;
+            // Si la consulta al consolidado está activa, el nombre espera a que termine la búsqueda.
+            Txt_Tap1_Nombre.Enabled = !chkConsultaConsolidado.Checked;
             Txt_Tap1_Nombre_Pagador.Enabled = true;
             Txt_Tap1_TLF_Celular.Enabled = true;
             Txt_Tap1_TLF_Local.Enabled = true;
@@ -17348,6 +17352,18 @@ if (e.KeyCode == Keys.Enter)
         private void Txt_Tap1_Nombre_Click_Retry(object sender, EventArgs e)
         {
             LimpiarMensajeConsolidado();
+        }
+
+        /// <summary>
+        /// Sincroniza la habilitación de Txt_Tap1_Nombre con el check de consulta al consolidado.
+        /// Check activo: el nombre queda bloqueado hasta que la búsqueda local/consolidado termine.
+        /// Check inactivo: se permite captura manual del nombre.
+        /// </summary>
+        private void chkConsultaConsolidado_CheckedChanged(object sender, EventArgs e)
+        {
+            // Check activo: el nombre queda bloqueado hasta que la búsqueda local/consolidado termine.
+            // Check inactivo: se permite captura manual del nombre.
+            Txt_Tap1_Nombre.Enabled = !chkConsultaConsolidado.Checked;
         }
 
         /// <summary>
