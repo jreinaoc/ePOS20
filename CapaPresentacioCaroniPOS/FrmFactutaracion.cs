@@ -7683,7 +7683,7 @@ namespace CapaVisual_Login
                     {
                         RestaurarClientePagadorAnterior();
                         _FrmMensajes.co = 2;
-                        _FrmMensajes.avisomensaje("El cliente pagador MERCANTIL SEGUROS, C.A. solo se permite cuando la orden tiene la promoción Seguros Mercantil");
+                        _FrmMensajes.avisomensaje("Para seleccionar al cliente pagador 'MERCANTIL SEGUROS, C.A.', debe aplicar la promoción 'Seguros Mercantil'");
                         _FrmMensajes.ShowDialog();
                         return;
                     }
@@ -7752,8 +7752,7 @@ namespace CapaVisual_Login
                 {
                     RestaurarClientePagadorAnterior();
                     _FrmMensajes.co = 2;
-                    _FrmMensajes.avisomensaje("El cliente pagador MERCANTIL SEGUROS, C.A. solo se permite cuando la orden tiene la promoción Seguros Mercantil");
-                    _FrmMensajes.ShowDialog();
+                    _FrmMensajes.avisomensaje("Para seleccionar al cliente pagador 'MERCANTIL SEGUROS, C.A.', debe aplicar la promoción 'Seguros Mercantil'"); _FrmMensajes.ShowDialog();
                     return;
                 }
 

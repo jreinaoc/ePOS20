@@ -622,6 +622,7 @@ namespace CapaVisual_Login
                     this.Pnl_3_Garantia.Enabled = false;
                     label45.Visible = false;
                     Txt_Pnl2_Edad.Visible = false;
+                    pnlGiftCard.Visible = false;
                     break;
 
                 case "MostrarCabezeraSecundaria":
@@ -735,6 +736,7 @@ namespace CapaVisual_Login
                     txtAltD.Visible = false;
                     txtAltI.Visible = false;
 
+                    pnlGiftCard.Visible = false;
                     break;
                 case "Lista_Articulo":
                     this.Pnl_3_Lista_Articulo.Enabled = true;
@@ -5576,6 +5578,7 @@ else if (tabControl.SelectedIndex == 1)
 
         private void ValidarTipoVenta(string TipoVenta)
         {
+            pnlGiftCard.Visible = false;
             chkSugerencia.Enabled = false;
             chkSugerencia.Checked  = false;
             if (TipoVenta == "Venta Directa")
@@ -5699,6 +5702,7 @@ else if (tabControl.SelectedIndex == 1)
                 txtCorreoGiftCard.ForeColor = System.Drawing.Color.Gray;
                 txtMensajeGiftCard.Text = "";
                 pnlGiftCard.Visible = true;
+                pnlGiftCard.BringToFront();
                 this.pnlGiftCard.Location = new Point(250, 40);
                 Garantia = false;
                 BotonesColor(true, "Garantia");
