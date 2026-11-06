@@ -381,14 +381,17 @@ public string InsertarEmail(TB_CTEMAIL email)
 
         /// <summary>
         /// Devuelve el cliente pagador del primer convenio de alianza (008, 009, 010)
-        /// que tenga el cliente en el CSV de convenios recibido.
+        /// que tenga el cliente en el CSV de convenios recibido Y cuya promocion
+        /// (TB_CONVENIOS.Cod_Prom) este aplicada en alguna linea del detalle de la orden.
         ///
         /// El CSV llega como "001" o "001,008" (TB_CTEPPAL.CodConvenios). Si el convenio
         /// de alianza no tiene pagador configurado (nacionalidad o cedula vacias) se
-        /// considera que no hay pagador y se devuelve null, de la misma forma que si el
-        /// cliente no tuviera convenio de alianza.
+        /// considera que no hay pagador. Ademas, si el convenio no tiene promocion
+        /// asociada o ninguna de sus promociones esta en <paramref name="promosOrden"/>,
+        /// tampoco se asigna pagador: el servicio solo aplica cuando la promo del
+        /// convenio fue realmente aplicada en la orden.
         /// </summary>
-        public TB_CONVENIO ObtenerClientePagadorAlianza(string codConveniosCliente)
+        public TB_CONVENIO ObtenerClientePagadorAlianza(string codConveniosCliente, HashSet<string> promosOrden)
         {
             stringBuilder.Clear();
 
@@ -427,6 +430,37 @@ public string InsertarEmail(TB_CTEMAIL email)
 
                 // Convenio sin pagador configurado: se sigue con el siguiente de la lista.
                 if (string.IsNullOrWhiteSpace(convenio.CTE_NACIOPAGADOR) || string.IsNullOrWhiteSpace(convenio.CTE_CEDULAPAGADOR))
+                {
+                    continue;
+                }
+
+                // Sin promocion asociada al convenio no hay pagador de alianza que aplicar.
+                if (string.IsNullOrWhiteSpace(convenio.Cod_Prom))
+                {
+                    continue;
+                }
+
+                // El convenio puede tener varias promociones separadas por coma. Solo se
+                // asigna el pagador si al menos una de ellas esta aplicada en la orden.
+                string[] promosConvenio = convenio.Cod_Prom.Split(new char[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+                bool promoAplicadaEnOrden = false;
+
+                foreach (string promoConvenio in promosConvenio)
+                {
+                    string promo = promoConvenio.Trim();
+                    if (string.IsNullOrEmpty(promo))
+                    {
+                        continue;
+                    }
+
+                    if (promosOrden != null && promosOrden.Contains(promo))
+                    {
+                        promoAplicadaEnOrden = true;
+                        break;
+                    }
+                }
+
+                if (!promoAplicadaEnOrden)
                 {
                     continue;
                 }

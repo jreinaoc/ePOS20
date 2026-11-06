@@ -2688,7 +2688,7 @@ else if (tabControl.SelectedIndex == 1)
                 //ir directo a la carga de órdenes sin pre-guardar (y sin pedir optometrista).
                 var examenesClienteDirecto = ObtenerExamenesDelCliente();
                 bool clienteSinExamenesDirecto = (examenesClienteDirecto == null || examenesClienteDirecto.Count == 0);
-                if (clienteSinExamenesDirecto && !examenNuevo)
+                if (clienteSinExamenesDirecto && !examenNuevo && !HayDatosExamenCapturados())
                 {
                     tabControl.SelectedIndex = 2;
                         this.Pnl_2.Location = new Point(5, 0); // Establecer posición en (0, 0)
@@ -11339,6 +11339,94 @@ if (e.KeyCode == Keys.Enter)
 
 
             return true; // Si todas las validaciones pasan, devuelve true
+        }
+
+        /// <summary>
+        /// Indica si un DataGridView contiene al menos una celda con un valor
+        /// distinto de vacío/null, "0", "0.00" o "0,00".
+        /// </summary>
+        private bool GridTieneDatos(DataGridView dgv)
+        {
+            if (dgv == null)
+            {
+                return false;
+            }
+
+            foreach (DataGridViewRow fila in dgv.Rows)
+            {
+                if (fila.IsNewRow)
+                {
+                    continue;
+                }
+
+                foreach (DataGridViewCell celda in fila.Cells)
+                {
+                    object valor = celda.Value;
+                    if (valor == null || valor == DBNull.Value)
+                    {
+                        continue;
+                    }
+
+                    string texto = valor.ToString().Trim();
+                    if (string.IsNullOrEmpty(texto))
+                    {
+                        continue;
+                    }
+
+                    if (texto == "0" || texto == "0.00" || texto == "0,00")
+                    {
+                        continue;
+                    }
+
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Detecta si el usuario capturó datos de examen, sin depender únicamente
+        /// del flag examenNuevo (que puede quedar en false).
+        /// </summary>
+        private bool HayDatosExamenCapturados()
+        {
+            if (examenNuevo)
+            {
+                return true;
+            }
+
+            string textoExamen = Txt_Tap2_Examen.Text?.Trim();
+            if (!string.IsNullOrEmpty(textoExamen) && textoExamen != "0")
+            {
+                return true;
+            }
+
+            if (Cbx_Tap2_Tipo_Optome.SelectedIndex >= 0 ||
+                !string.IsNullOrWhiteSpace(Cbx_Tap2_Tipo_Optome.Text))
+            {
+                return true;
+            }
+
+            if (Cbx_Tap2_Nombre_Optome.SelectedIndex >= 0 ||
+                !string.IsNullOrWhiteSpace(Cbx_Tap2_Nombre_Optome.Text))
+            {
+                return true;
+            }
+
+            if (!string.IsNullOrWhiteSpace(TXT_Tap2_Nombre_Optome.Text))
+            {
+                return true;
+            }
+
+            if (!string.IsNullOrWhiteSpace(txt_Pnl2_observa.Text))
+            {
+                return true;
+            }
+
+            return GridTieneDatos(Dgv_Pnl2_conv) ||
+                   GridTieneDatos(Dgv_Pnl2_cont) ||
+                   GridTieneDatos(Dgv_Pnl2_Querato);
         }
 
         private List<int> ObtenerExamenesDelCliente()

@@ -2872,16 +2872,52 @@ namespace CapaVisual_Login
         }
 
         /// <summary>
+        /// Devuelve el conjunto de promociones aplicadas en las lineas del detalle de la
+        /// orden actual (se leen de SP_CPOS_CONSULTA_ORDEN, tabla 1, columna COD_Prom).
+        /// Se usa para decidir si el pagador de alianza aplica a esta orden.
+        /// Si no se puede leer el detalle se devuelve un conjunto vacio: en ese caso no
+        /// se asigna pagador de alianza (comportamiento silencioso).
+        /// </summary>
+        private HashSet<string> ObtenerPromosDeLaOrden()
+        {
+            var promos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                DataSet ds = _D_DetalleOrden.OptenerDetalleOrdenCompleto(
+                    TB_CAORDSER.Cod_Sucursal, TB_CAORDSER.NumOrdserv, TB_CAORDSER.Revision, null);
+
+                if (ds != null && ds.Tables.Count > 1)
+                {
+                    foreach (DataRow row in ds.Tables[1].Rows)
+                    {
+                        string cod = row["COD_Prom"]?.ToString()?.Trim() ?? "";
+                        if (!string.IsNullOrEmpty(cod))
+                            promos.Add(cod);
+                    }
+                }
+            }
+            catch
+            {
+                // Si no se puede leer el detalle, se devuelve vacío: no se asigna pagador de alianza.
+            }
+            return promos;
+        }
+
+        /// <summary>
         /// Coloca en txtCedula y txtNombreCliente el cliente pagador del convenio de
         /// alianza (008 Alianza Condominio, 009 Alianza Topochal, 010 Alianza Parkplay)
         /// del cliente de la orden.
         ///
-        /// Si el cliente no tiene convenio de alianza, o el convenio no tiene cliente
-        /// pagador configurado, no se modifica txtCedula ni txtNombreCliente: el
-        /// formulario se comporta exactamente igual que hoy. Los valores se dejan en
-        /// CedulaCtePagadorAlianza y NombreCtePagadorAlianza para que el patron
-        /// "guardar / cargar / restaurar" de btnIngresar_Click pueda distinguir el
-        /// pagador del convenio de un pagador elegido a mano por el usuario.
+        /// Solo se asigna si la promocion asociada al convenio (TB_CONVENIOS.Cod_Prom)
+        /// esta aplicada en alguna linea del detalle de la orden. Si el cliente no tiene
+        /// convenio de alianza, el convenio no tiene cliente pagador configurado o la
+        /// promo del convenio no esta en la orden, no se modifica txtCedula ni
+        /// txtNombreCliente. Ademas, si la orden tiene la promo 259 (Seguros Mercantil)
+        /// el pagador de Mercantil manda y no se sobreescribe.
+        ///
+        /// Los valores se dejan en CedulaCtePagadorAlianza y NombreCtePagadorAlianza para
+        /// que el patron "guardar / cargar / restaurar" de btnIngresar_Click pueda
+        /// distinguir el pagador del convenio de un pagador elegido a mano por el usuario.
         /// </summary>
         private void AplicarClientePagadorAlianza(string cedula, string nacio)
         {
@@ -2895,6 +2931,12 @@ namespace CapaVisual_Login
                     return;
                 }
 
+                HashSet<string> promosOrden = ObtenerPromosDeLaOrden();
+
+                // Si la orden tiene promo 259, el pagador de Mercantil manda y no se toca.
+                if (promosOrden.Contains("259"))
+                    return;
+
                 // Convenios del cliente (TB_CTEPPAL.CodConvenios): "001" o "001,008".
                 string codConvenios = _L_Cliente.ObtenerCodConveniosCliente(cedula, nacio);
 
@@ -2903,7 +2945,7 @@ namespace CapaVisual_Login
                     return;
                 }
 
-                TB_CONVENIO pagador = _L_Cliente.ObtenerClientePagadorAlianza(codConvenios);
+                TB_CONVENIO pagador = _L_Cliente.ObtenerClientePagadorAlianza(codConvenios, promosOrden);
 
                 if (pagador == null)
                 {

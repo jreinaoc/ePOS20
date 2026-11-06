@@ -305,13 +305,14 @@ namespace CapaDatos.CargarClientes_Datos
 
         /// <summary>
         /// Obtiene el cliente pagador de un convenio (TB_CONVENIOS.CTE_NACIOPAGADOR y
-        /// TB_CONVENIOS.CTE_CEDULAPAGADOR) filtrando por el codigo del convenio.
+        /// TB_CONVENIOS.CTE_CEDULAPAGADOR) y la promocion asociada (TB_CONVENIOS.Cod_Prom)
+        /// filtrando por el codigo del convenio.
         ///
-        /// Las columnas CTE_NACIOPAGADOR / CTE_CEDULAPAGADOR son nuevas y todavia pueden
-        /// no existir en la base de datos (el despliegue de las columnas lo realiza el
-        /// DBA). Para que la aplicacion no se rompa, primero se verifica su existencia
-        /// con COL_LENGTH: si no estan, se devuelve null y el formulario se comporta
-        /// exactamente igual que hoy, es decir, sin cliente pagador por convenio.
+        /// Las columnas CTE_NACIOPAGADOR / CTE_CEDULAPAGADOR / Cod_Prom son nuevas y
+        /// todavia pueden no existir en la base de datos (el despliegue de las columnas
+        /// lo realiza el DBA). Para que la aplicacion no se rompa, primero se verifica su
+        /// existencia con COL_LENGTH: si falta alguna, se devuelve null y el formulario
+        /// se comporta exactamente igual que hoy, es decir, sin cliente pagador por convenio.
         /// </summary>
         public TB_CONVENIO ObtenerClientePagadorConvenio(string codigoConvenio)
         {
@@ -336,8 +337,8 @@ namespace CapaDatos.CargarClientes_Datos
                 // sin esquema porque la tabla puede estar creada en dbo o en el esquema
                 // por defecto del usuario con el que se abre la conexion.
                 using (SqlCommand comandoColumnas = new SqlCommand(
-                    "SELECT CASE WHEN (COL_LENGTH('dbo.TB_CONVENIOS', 'CTE_NACIOPAGADOR') IS NOT NULL AND COL_LENGTH('dbo.TB_CONVENIOS', 'CTE_CEDULAPAGADOR') IS NOT NULL) " +
-                    "OR (COL_LENGTH('TB_CONVENIOS', 'CTE_NACIOPAGADOR') IS NOT NULL AND COL_LENGTH('TB_CONVENIOS', 'CTE_CEDULAPAGADOR') IS NOT NULL) THEN 1 ELSE 0 END",
+                    "SELECT CASE WHEN (COL_LENGTH('dbo.TB_CONVENIOS', 'CTE_NACIOPAGADOR') IS NOT NULL AND COL_LENGTH('dbo.TB_CONVENIOS', 'CTE_CEDULAPAGADOR') IS NOT NULL AND COL_LENGTH('dbo.TB_CONVENIOS', 'Cod_Prom') IS NOT NULL) " +
+                    "OR (COL_LENGTH('TB_CONVENIOS', 'CTE_NACIOPAGADOR') IS NOT NULL AND COL_LENGTH('TB_CONVENIOS', 'CTE_CEDULAPAGADOR') IS NOT NULL AND COL_LENGTH('TB_CONVENIOS', 'Cod_Prom') IS NOT NULL) THEN 1 ELSE 0 END",
                     connection))
                 {
                     object columnasExistentes = comandoColumnas.ExecuteScalar();
@@ -349,7 +350,7 @@ namespace CapaDatos.CargarClientes_Datos
                 }
 
                 using (SqlCommand comando = new SqlCommand(
-                    "SELECT CTE_NACIOPAGADOR, CTE_CEDULAPAGADOR FROM TB_CONVENIOS WHERE Codigo = @Codigo",
+                    "SELECT CTE_NACIOPAGADOR, CTE_CEDULAPAGADOR, Cod_Prom FROM TB_CONVENIOS WHERE Codigo = @Codigo",
                     connection))
                 {
                     comando.Parameters.AddWithValue("@Codigo", codigoConvenio);
@@ -362,7 +363,8 @@ namespace CapaDatos.CargarClientes_Datos
                             {
                                 Codigo = codigoConvenio,
                                 CTE_NACIOPAGADOR = reader.IsDBNull(0) ? null : reader.GetValue(0).ToString().Trim(),
-                                CTE_CEDULAPAGADOR = reader.IsDBNull(1) ? null : reader.GetValue(1).ToString().Trim()
+                                CTE_CEDULAPAGADOR = reader.IsDBNull(1) ? null : reader.GetValue(1).ToString().Trim(),
+                                Cod_Prom = reader.IsDBNull(2) ? null : reader.GetValue(2).ToString().Trim()
                             };
                         }
                     }
