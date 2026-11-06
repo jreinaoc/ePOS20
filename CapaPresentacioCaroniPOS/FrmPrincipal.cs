@@ -1046,6 +1046,9 @@ namespace CapaVisual_Login
             //}
             TB_CAORDSER.Cod_DetVta = "";
             PnlListadoOrdenes.Controls.Clear();
+            // Refresca la configuración de consolidados desde TB_CONFIG_SERVICIOSEXTERNOS
+            // cada vez que se abre la carga de órdenes (sin reiniciar la aplicación).
+            _FrmCargarOrden.CargarConfiguracionConsolidados();
             addformularioCargaOrdenes(_FrmCargarOrden);
             Focus();
             //_FrmListaOrdenes.cerrar();
