@@ -750,6 +750,26 @@ namespace CapaVisual_Login
             txtMonto2Bs.Text = "";
         }
 
+        /// <summary>
+        /// Cuando el metodo de pago es Cashea mas cuotas ("025") y se presiona Enter
+        /// en el monto, mueve el foco a la caja de referencia (txtTranferencia).
+        /// </summary>
+        private void txtMonto2Bs_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode != Keys.Enter)
+                return;
+
+            if (CbxMetodosPago.SelectedValue == null)
+                return;
+
+            if (CbxMetodosPago.SelectedValue.ToString() != "025")
+                return;
+
+            e.Handled = true;
+            e.SuppressKeyPress = true;
+            txtTranferencia.Focus();
+        }
+
         private void TxtVuelto_Click(object sender, EventArgs e)
         {
             TxtVuelto.Text = "";

@@ -1470,6 +1470,7 @@ namespace CapaVisual_Login
             this.txtMonto2Bs.Text = "0,00";
             this.txtMonto2Bs.WordWrap = false;
             this.txtMonto2Bs.Click += new System.EventHandler(this.txtMonto2Bs_Click);
+            this.txtMonto2Bs.KeyDown += new System.Windows.Forms.KeyEventHandler(this.txtMonto2Bs_KeyDown);
             this.txtMonto2Bs.KeyPress += new System.Windows.Forms.KeyPressEventHandler(this.txtMonto2Bs_KeyPress);
             this.txtMonto2Bs.Leave += new System.EventHandler(this.txtMonto2Bs_Leave);
             // 
