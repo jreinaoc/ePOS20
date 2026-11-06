@@ -3253,6 +3253,60 @@ namespace CapaLogica.CargarOrdenes
             // Retornar null si no se encuentra el artículo
             return null;
         }
+
+        /// <summary>
+        /// Evalua una linea M/L individual contra la promocion vigente, usando su propio
+        /// codigo en @PARAMETRO01, para obtener el descuento que el SP define para esa
+        /// linea (por ejemplo promo 274: J=50%, K=30%).
+        /// Devuelve el precio final con descuento o null si la promocion no aplica.
+        /// </summary>
+        private decimal? ObtenerPrecioDescuentoLineaML(
+            string codPromo,
+            Dictionary<string, string> parametros,
+            string codigoLinea,
+            decimal precioOriginal)
+        {
+            if (string.IsNullOrWhiteSpace(codPromo) || parametros == null)
+                return null;
+
+            try
+            {
+                Dictionary<string, string> parametrosLinea =
+                    new Dictionary<string, string>(parametros);
+                parametrosLinea["@PARAMETRO01"] = codigoLinea;
+
+                DataSet dsLinea = _D_Articulos.AplicarPromociones(codPromo, parametrosLinea);
+
+                if (dsLinea == null || dsLinea.Tables.Count == 0 || dsLinea.Tables[0].Rows.Count == 0)
+                    return null;
+
+                DataTable tabla = dsLinea.Tables[0];
+                DataRow fila = tabla.Rows[0];
+
+                string resultado = fila["Resultado"]?.ToString()?.Trim() ?? "";
+                if (!string.Equals(resultado, "APLICA", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(resultado, "CASADA", StringComparison.OrdinalIgnoreCase))
+                    return null;
+
+                decimal porcDcto = 0;
+                if (tabla.Columns.Contains("PORCDCTO") && fila["PORCDCTO"] != DBNull.Value)
+                    porcDcto = Convert.ToDecimal(fila["PORCDCTO"]);
+
+                if (porcDcto > 0)
+                    return Math.Round(precioOriginal - (precioOriginal * porcDcto / 100), 2);
+
+                if (tabla.Columns.Contains("PRECIOMONT_DESC") && fila["PRECIOMONT_DESC"] != DBNull.Value)
+                    return Convert.ToDecimal(fila["PRECIOMONT_DESC"]);
+
+                return null;
+            }
+            catch
+            {
+                // Si falla la evaluación individual, no se aplica descuento a esta línea.
+                return null;
+            }
+        }
+
         public bool AplicarPromocionesEnGrid(List<TB_ARTICULO> listaArticulos, DataGridView DgvArticulo, DataSet dsLl1so, Dictionary<string, string> ArticulosEvaluados, string glbTipoTrabajo, string TipoExamen)
         {
             bool PromoAplicada = false;
@@ -3297,6 +3351,7 @@ namespace CapaLogica.CargarOrdenes
 
             DataTable promoTableML = dsLl1so.Tables[0];
             DataRow promoRowML = promoTableML.Rows[0];
+            string codPromoActual = promoRowML["CODPROM"]?.ToString()?.Trim() ?? "";
 
             bool tieneContratoML = promoTableML.Columns.Contains("DCTO_ML_TODAS_LINEAS")
                 && promoRowML["DCTO_ML_TODAS_LINEAS"] != DBNull.Value;
@@ -3407,26 +3462,28 @@ namespace CapaLogica.CargarOrdenes
                             }
                             else if (aplicaDctoMLTodasLineas && (porcDctoML > 0 || precioMLFijoPromo.HasValue))
                             {
-                                // Lineas M/L adicionales (p. ej. venta directa con varios lentes
-                                // de sol): aplicar el mismo descuento definido por el SP.
-                                // Se calcula sobre PrecioViejo (precio original de la fila) para
+                                // Línea M/L adicional: el SP puede dar un descuento distinto según
+                                // el CodRango de cada lente (ej. promo 274: J=50%, K=30%).
+                                // Se evalua la linea con su propio codigo en @PARAMETRO01 y se aplica
+                                // el PORCDCTO / PRECIOMONT_DESC que devuelva el SP para esa linea.
+                                // El precio base es PrecioViejo (precio original de la fila) para
                                 // que el descuento sea idempotente si la promo se re-evalua.
-                                decimal precioDesc;
-                                if (porcDctoML > 0)
-                                {
-                                    decimal precioOriginal = (row.Cells["PrecioViejo"].Value != null && row.Cells["PrecioViejo"].Value != DBNull.Value)
-                                        ? Convert.ToDecimal(row.Cells["PrecioViejo"].Value)
-                                        : Convert.ToDecimal(row.Cells["ART_PVP"].Value);
-                                    precioDesc = Math.Round(precioOriginal - (precioOriginal * porcDctoML / 100), 2);
-                                }
-                                else
-                                {
-                                    precioDesc = precioMLFijoPromo.Value;
-                                }
+                                decimal precioOriginal = (row.Cells["PrecioViejo"].Value != null && row.Cells["PrecioViejo"].Value != DBNull.Value)
+                                    ? Convert.ToDecimal(row.Cells["PrecioViejo"].Value)
+                                    : Convert.ToDecimal(row.Cells["ART_PVP"].Value);
+
+                                decimal? precioDesc = ObtenerPrecioDescuentoLineaML(
+                                    codPromoActual,
+                                    ArticulosEvaluados,
+                                    codigo,
+                                    precioOriginal);
+
+                                if (!precioDesc.HasValue || precioDesc.Value >= precioOriginal)
+                                    continue;
 
                                 row.Cells["TienePromo"].Value = "Si";
-                                row.Cells["ART_PVP"].Value = precioDesc;
-                                row.Cells["Total"].Value = precioDesc * Convert.ToDecimal(row.Cells["ART_EXIST"].Value);
+                                row.Cells["ART_PVP"].Value = precioDesc.Value;
+                                row.Cells["Total"].Value = precioDesc.Value * Convert.ToDecimal(row.Cells["ART_EXIST"].Value);
                                 row.Cells["CodPromo"].Value = promoRowML["CODPROM"];
                                 row.Cells["PromoEvaluada"].Value = "Si";
                                 PromoAplicada = true;
