@@ -53,3 +53,78 @@ Errores resueltos en cadena:
   - Aplicacion: primera linea M/L siempre; lineas adicionales solo si `aplicaDctoMLTodasLineas` (L3391-3428).
 - Trabajo reservado: queda excluido porque `esVentaDirecta` exige `"001"`; el tipo "08" no activa el descuento a todas las lineas. Ademas, el script SQL `C:\Users\jreina\Desktop\Script\Actualizacion_Promos_Alianza_CodDetVta.sql` devuelve `MOTIVO_NO_APLICA='ES_RESERVADO'` para `@COD_DETVTA='08'` en las promos 271/272/273.
 - **Nota:** `DCTO_ML_TODAS_LINEAS` no aparece en ningun SP guardado en `Desktop\Script`; el camino activo hoy es la deduccion automatica. `AppUtilitarios\CapaLogica\CargarOrdenes\L_Articulo.cs` NO tiene esta logica (solo `CaroniPOS_Desarrollo`).
+
+### 6. Promo 275 (50 Horas Caroni): descuento a TODA la compra (2026-11-10)
+- Bug: la promo 275 descontaba solo la montura; el cristal quedaba a precio de lista.
+- Causa SQL: `CPOS_Promo_50HorasCaroni` inicializaba `@PRECIOCRT_DESC = @PRECIOCRT` y `@PRECIOSERV_DESC = @PRECIOSERV`; la app aplica `PRECIOCRT_DESC` a la linea del cristal, por eso no bajaba.
+- Referencia: `CPOS_Promo_Descuento_Mastercard` (237) calcula cristal/servicio/LC con el mismo `@PORCDCTO`.
+- Fix en `C:\Users\jreina\Desktop\Script\Promo_50HorasCaroni_2026_275.sql` (bloque `IF @RESULTADO = 'APLICA'`):
+  - `SET @PRECIOCRT_DESC  = @PRECIOCRT  - ((@PRECIOCRT  * @PORCDCTO) / 100)`
+  - `SET @PRECIOSERV_DESC = @PRECIOSERV - ((@PRECIOSERV * @PORCDCTO) / 100)`
+  - `IF @PRECIOLC IS NOT NULL SET @PRECIOLC_DESC = @PRECIOLC - ((@PRECIOLC * @PORCDCTO) / 100)`
+- Nuevo script de despliegue: `Script_Promo_50HorasCaroni_275_Total.sql` (DROP+CREATE solo del SP, no toca TB_PROMOCIONES).
+- `Script_pEvaluoPromociones_Completo.sql` no tenia la rama 275 (produccion si): se agrego `IF @CODPROMO = '275'` y la verificacion paso de 48 a 49 ramas.
+- Sin cambios C#: `AplicarPromocionesEnGrid` ya aplica `PRECIOCRT_DESC` al cristal y `PORC_SERVICIO_DESC` a servicios.
+- PENDIENTE: ejecutar el script en la BD y probar convencional montura+cristal (mismo % en ambas lineas).
+- NOTA: el script consolidado sigue sin la rama 276 (Mercantil) que si esta en produccion; incluirla antes de redesplegarlo.
+- Revision SQL (sql-expert) + parches aplicados (2026-11-10):
+  - R2 (RIESGO): `@MONTURADOLAR = ISNULL(PrecioEnDolares, ART_PVP / NULLIF(@TasaDia,0))` en `Promo_50HorasCaroni_2026_275.sql` y en `Script_Promo_50HorasCaroni_275_Total.sql` (evita division por cero si no hay tasa del dia).
+  - R1 (RIESGO): nuevo helper `CeldaDecimal(DataRow, string)` en `L_Articulo.cs` (CaroniPOS y AppUtilitarios). Reemplaza los cast directos `(decimal)row["PRECIOCRT_DESC" | "PRECIOMONT_DESC" | "TOTLC"]`, que lanzaban `InvalidCastException` si la promo devolvia NULL. Ahora, si el valor es NULL, se conserva el precio actual de la linea.
+  - R4 (RIESGO): bloque de aviso de permisos en `Script_Promo_50HorasCaroni_275_Total.sql` (el DROP borra GRANT/DENY explicitos; incluye query para revisarlos antes).
+  - Compilacion `CapaLogica.csproj` en ambas soluciones: EXITCODE=0.
+- PENDIENTE E1 (ERROR de datos, requiere decision de negocio): `Promo_50HorasCaroni_2026_275.sql` asigna vigencias distintas segun exista o no el registro: INSERT 13/11/2026-15/11/2026 vs UPDATE 30/10/2026-30/11/2026. Falta unificar.
+- PENDIENTE R3: los rangos `S,T,U,V` no estan cubiertos en ninguna rama y los comentarios dicen "K..V (30%)" / "50%" mientras los porcentajes son 35/25/20/50. Confirmar si es intencional.
+- DECISION (usuario, 2026-11-10): NO modificar el bloque TB_PROMOCIONES de `Promo_50HorasCaroni_2026_275.sql`. El despliegue se hace SOLO con `Script_Promo_50HorasCaroni_275_Total.sql` (DROP+CREATE del SP), que no toca vigencias. La incoherencia INSERT 13-15/11 vs UPDATE 30/10-30/11 queda documentada, sin corregir.
+
+### 7. Promo 275 - CONDICIONES OFICIALES aplicadas al SP (2026-11-10)
+El usuario entrego el documento con las condiciones reales de la promo. Se reescribio el bloque de rangos de `CPOS_Promo_50HorasCaroni`:
+
+| Rango (CodRango) | % | Exclusion de marca |
+|---|---|---|
+| A1 | 35% | ninguna |
+| G, H, I, J, K, L, M, N, O, P, Q, R | 25% | ninguna |
+| S, T, U, V, W, X, Y, Z, 1..12 | 20% | Cartier (CR) y Montblanc (MB) |
+| Outlet: AR, BR, CR, ZR, DR..NR | 50% | ninguna |
+
+Correcciones respecto a la version anterior:
+- Faltaban los rangos `S, T, U, V` en el tramo del 20% (la version previa empezaba en `W`).
+- El veto Cartier/Montblanc estaba aplicado a G..R y a Outlet, donde NO corresponde. Ahora solo excluye el tramo 20%.
+- Se unificaron las dos ramas (CONVENCIONAL y VENTA DIRECTA) en una sola condicion:
+  `(CONVENCIONAL + TIPOVENTA 002 + montura/cristal propios = 0 + cristal no vacio) OR (DIRECTA + TIPO_MONTURA = 'L')`.
+- `SET @PRECIOMONT_DESC` salio de cada IF y se calcula una sola vez en el bloque APLICA.
+- "COMPRA TOTAL" vs "A LA PIEZA": si `@TIPO_MONTURA = 'L'` (lente de sol) el descuento es SOLO a la pieza; `PRECIOCRT_DESC`, `PRECIOSERV_DESC`, `TOTLC` y `PORC_SERVICIO_DESC` quedan en 0 / precio de lista, porque la condicion del documento dice "descuento a la pieza". Para montura se mantiene el descuento a montura + cristal + servicio + LC.
+- Comentarios obsoletos corregidos (decian "A1..J (50%)" y "K..V (30%)").
+- `Script_Promo_50HorasCaroni_275_Total.sql` regenerado desde el fuente: SP identico (187 lineas comparadas, 0 diferencias), BEGIN/END balanceados 10/10, 1 solo CREATE PROCEDURE, sin sentencias sobre TB_PROMOCIONES.
+- Compilacion no afectada (no se toco C# en este paso).
+- PENDIENTE: desplegar el SP y validar en mostrador los 5 escenarios (montura A1, montura G..R, montura S..12, Cartier en S..12, lente de sol con cristal formulado).
+- CONFIRMACIONES (usuario, 2026-11-10): (1) Cartier/Montblanc SI reciben 25%% en G..R y 50%% en Outlet (solo se excluyen del tramo 20%%); (2) "a la pieza" es literal para lente de sol: cristal formulado y servicio AR sin descuento; (3) el LENTE DE CONTACTO NO participa en la promo 275 -> se elimino el descuento de LC en el SP (`@PRECIOLC_DESC` queda en precio de lista y `TOTLC` lo devuelve sin tocar). Archivos: `Promo_50HorasCaroni_2026_275.sql` y `Script_Promo_50HorasCaroni_275_Total.sql` (SP identico, 184 lineas, BEGIN/END 10/10).
+
+### 8. Boton "Marcar asistencia" en el aviso de horas excedidas (2026-11-11)
+- Antes el boton solo aparecia cuando el usuario NO habia marcado asistencia ("No ha marcado asistencia para el dia de hoy").
+- Ahora tambien aparece con el mensaje "Han transcurrido mas de N horas desde su ultima marca de asistencia, registre su salida", para que el usuario pueda registrar la salida desde el propio mensaje.
+- Cambios:
+  - `L_CierreCaja.VerificarTiempoMaxTrabajo(...)`: nuevo parametro opcional `Action<string> mostrarErrorAsistencia = null`; el aviso de horas excedidas lo usa si viene informado y cae a `mostrarError` si no.
+  - `BuscoAsistencia` y `BuscoAsistencia3` (CapaLogica/CierreCaja_Logica/L_CierreCaja.cs): pasan `mostrarErrorAsistencia` a `VerificarTiempoMaxTrabajo`.
+  - `FrmCierredeCaja.VerificarTiempoMaxTrabajo(string, string)`: el mensaje de horas excedidas usa `FrmMensajes.MostrarErrorAsistencia(...)` (co = 4) en lugar del `_FrmMensajes` plano; se elimino el codigo muerto que quedaba detras del `return`.
+- Sin cambios en AppUtilitarios: ese proyecto no tiene `FrmAsistencia`.
+- Compilacion: `CapaLogica.csproj` y `CapaVisual_Login.csproj` EXITCODE=0.
+- Alcance: el flujo de `FrmCierredeCaja` sigue devolviendo `false` (bloquea la operacion), igual que antes; el usuario marca la salida y repite la accion.
+
+### 9. Atajo F2 / Ctrl+F2 -> Marcar asistencia desde FrmPrincipal (2026-11-11)
+- Objetivo: poder abrir `FrmAsistencia` de forma voluntaria, antes de que la validacion de horas lo exija.
+- Implementacion en `CapaPresentacioCaroniPOS\FrmPrincipal.cs`:
+  - `FrmPrincipal : Form, IMessageFilter`; el filtro se registra en el constructor (`Application.AddMessageFilter(this)`) y se retira en `FrmPrincipal_FormClosed` (que ya existia y llamaba a `Application.Exit()`).
+  - Se uso `IMessageFilter` y NO `KeyPreview` porque las pantallas se hospedan dentro de `PnlListadoOrdenes` (`TopLevel = false`) y no llegan los KeyDown al formulario principal.
+  - `PreFilterMessage`: captura `WM_KEYDOWN` + `Keys.F2` solo si `Form.ActiveForm == this` (si hay un modal como `FrmMensajes` o `FrmClaveGerente`, se ignora).
+  - `Ctrl+F2` abre siempre. `F2` solo abre cuando el foco NO esta en un `DataGridView` (F2 = editar celda) ni dentro de `FrmCargarOrden` (ahi F2 ya se usa para buscar cliente/articulo en 5 handlers).
+  - El foco real se obtiene con `GetFocus()` (user32) + `Control.FromHandle`, porque `Form.ActiveControl` se corta en el `Panel` (los Panel no son `ContainerControl`).
+  - `MostrarFormularioAsistencia()` evita duplicados (revisa `Application.OpenForms`) y abre `FrmAsistencia` con `ShowDialog(this)`.
+- Notas de compilacion: `Message` es ambiguo en FrmPrincipal porque existe `EnvioPagoMovil.Message`; se califico como `System.Windows.Forms.Message`.
+- Compilacion: `CapaVisual_Login.csproj` EXITCODE=0. `CapaLogica` no cambio.
+- PENDIENTE: probar en la app que F2 abre la asistencia desde Inicio/Lista de ordenes y que en Cargar Orden F2 sigue buscando cliente/articulo.
+
+### 10. Boton "Marcar asistencia" en "No ha marcado asistencia para la entrada del turno" (2026-11-11)
+- `CapaLogica\CierreCaja_Logica\L_CierreCaja.cs`: en las ramas EPOS (`IActivarAsisDia == "1"`) de `BuscoAsistencia` y `BuscoAsistencia3` el mensaje ahora usa `mostrarErrorAsistencia` cuando viene informado y cae a `mostrarError` si no (mismo patron que "No ha marcado asistencia para el dia de hoy").
+- Las ramas BIOADMIN (huella) se dejaron intactas: no hay interfaz EPOS para abrir FrmAsistencia.
+- Compilacion: `CapaLogica.csproj` EXITCODE=0.
+- Mensajes de asistencia que YA tienen el boton: "No ha marcado asistencia para el dia de hoy", "No ha marcado asistencia para la entrada del turno", "Han transcurrido mas de N horas...".

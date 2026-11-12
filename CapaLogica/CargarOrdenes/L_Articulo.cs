@@ -3307,6 +3307,35 @@ namespace CapaLogica.CargarOrdenes
             }
         }
 
+        /// <summary>
+        /// Lee una columna decimal de un DataRow sin lanzar excepcion.
+        /// Devuelve null si la columna no existe, el valor es DBNull o no es numerico.
+        /// Evita el InvalidCastException de los cast directos (decimal) cuando una
+        /// promocion devuelve NULL en PRECIOCRT_DESC / PRECIOMONT_DESC / TOTLC.
+        /// </summary>
+        private static decimal? CeldaDecimal(DataRow fila, string columna)
+        {
+            if (fila == null || fila.Table == null || !fila.Table.Columns.Contains(columna))
+                return null;
+
+            object valor = fila[columna];
+            if (valor == null || valor == DBNull.Value)
+                return null;
+
+            if (valor is decimal)
+                return (decimal)valor;
+
+            decimal convertido;
+            if (decimal.TryParse(
+                    Convert.ToString(valor, CultureInfo.InvariantCulture),
+                    NumberStyles.Any,
+                    CultureInfo.InvariantCulture,
+                    out convertido))
+                return convertido;
+
+            return null;
+        }
+
         public bool AplicarPromocionesEnGrid(List<TB_ARTICULO> listaArticulos, DataGridView DgvArticulo, DataSet dsLl1so, Dictionary<string, string> ArticulosEvaluados, string glbTipoTrabajo, string TipoExamen)
         {
             bool PromoAplicada = false;
@@ -3441,8 +3470,11 @@ namespace CapaLogica.CargarOrdenes
                             if (codigo == Cristal)
                             {
                                 row.Cells["TienePromo"].Value = "Si";
-                                row.Cells["ART_PVP"].Value = (decimal)dsLl1so.Tables[0].Rows[0]["PRECIOCRT_DESC"];
-                                row.Cells["Total"].Value = (decimal)dsLl1so.Tables[0].Rows[0]["PRECIOCRT_DESC"] * Convert.ToDecimal(row.Cells["ART_EXIST"].Value);
+                                // Si la promo devuelve NULL se conserva el precio actual de la linea
+                                // (sin descuento) en lugar de lanzar InvalidCastException.
+                                decimal? precioCrtDesc = CeldaDecimal(dsLl1so.Tables[0].Rows[0], "PRECIOCRT_DESC");
+                                row.Cells["ART_PVP"].Value = precioCrtDesc ?? Convert.ToDecimal(row.Cells["ART_PVP"].Value);
+                                row.Cells["Total"].Value = Convert.ToDecimal(row.Cells["ART_PVP"].Value) * Convert.ToDecimal(row.Cells["ART_EXIST"].Value);
                                 row.Cells["CodPromo"].Value = dsLl1so.Tables[0].Rows[0]["CODPROM"];
                                 row.Cells["PromoEvaluada"].Value = "Si";
                                 PromoAplicada = true;
@@ -3453,9 +3485,10 @@ namespace CapaLogica.CargarOrdenes
                         {
                             if (codigo == Montura)
                             {
+                                decimal? precioMontDesc = CeldaDecimal(promoRowML, "PRECIOMONT_DESC");
                                 row.Cells["TienePromo"].Value = "Si";
-                                row.Cells["ART_PVP"].Value = (decimal)(promoRowML["PRECIOMONT_DESC"]);
-                                row.Cells["Total"].Value = (decimal)((decimal)promoRowML["PRECIOMONT_DESC"] * Convert.ToDecimal(row.Cells["ART_EXIST"].Value));
+                                row.Cells["ART_PVP"].Value = precioMontDesc ?? Convert.ToDecimal(row.Cells["ART_PVP"].Value);
+                                row.Cells["Total"].Value = Convert.ToDecimal(row.Cells["ART_PVP"].Value) * Convert.ToDecimal(row.Cells["ART_EXIST"].Value);
                                 row.Cells["CodPromo"].Value = promoRowML["CODPROM"];
                                 row.Cells["PromoEvaluada"].Value = "Si";
                                 PromoAplicada = true;
@@ -3494,9 +3527,10 @@ namespace CapaLogica.CargarOrdenes
                         {
                             if(codigo == LC)
                             {
+                                decimal? precioLcDesc = CeldaDecimal(dsLl1so.Tables[0].Rows[0], "TOTLC");
                                 row.Cells["TienePromo"].Value = "Si";
-                                row.Cells["ART_PVP"].Value = (decimal)(dsLl1so.Tables[0].Rows[0]["TOTLC"]);
-                                row.Cells["Total"].Value = (decimal)((decimal)dsLl1so.Tables[0].Rows[0]["TOTLC"] * Convert.ToDecimal(row.Cells["ART_EXIST"].Value));
+                                row.Cells["ART_PVP"].Value = precioLcDesc ?? Convert.ToDecimal(row.Cells["ART_PVP"].Value);
+                                row.Cells["Total"].Value = Convert.ToDecimal(row.Cells["ART_PVP"].Value) * Convert.ToDecimal(row.Cells["ART_EXIST"].Value);
                                 row.Cells["CodPromo"].Value = dsLl1so.Tables[0].Rows[0]["CODPROM"];
                                 row.Cells["PromoEvaluada"].Value = "Si";
                                 PromoAplicada = true;

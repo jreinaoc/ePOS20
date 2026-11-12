@@ -21,11 +21,100 @@ using CapaLogica.CargarOrdenes;
 
 namespace CapaVisual_Login
 {
-    public partial class FrmPrincipal : Form
+    public partial class FrmPrincipal : Form, IMessageFilter
     {
         public FrmPrincipal()
         {
             InitializeComponent();
+
+            // Atajo F2 / Ctrl+F2 -> Marcar asistencia (ver PreFilterMessage).
+            // Se usa un filtro de mensajes porque las pantallas de la aplicacion se
+            // hospedan dentro de PnlListadoOrdenes y KeyPreview no recibe sus teclas.
+            // Se retira en FrmPrincipal_FormClosed.
+            Application.AddMessageFilter(this);
+        }
+
+        private const int WM_KEYDOWN = 0x0100;
+
+        /// <summary>
+        /// Atajo de teclado para registrar asistencia sin esperar a que la validacion
+        /// lo exija:
+        ///   F2      -> abre FrmAsistencia (excepto en la pantalla de carga de ordenes
+        ///              y en celdas de grilla, donde F2 ya tiene otro uso).
+        ///   Ctrl+F2 -> abre FrmAsistencia desde cualquier pantalla.
+        /// </summary>
+        public bool PreFilterMessage(ref System.Windows.Forms.Message m)
+        {
+            if (m.Msg != WM_KEYDOWN)
+                return false;
+
+            if ((Keys)m.WParam.ToInt32() != Keys.F2)
+                return false;
+
+            // Solo con el formulario principal como ventana activa: si hay un dialogo
+            // modal abierto (FrmMensajes, FrmClaveGerente, ...) se ignora la tecla.
+            if (Form.ActiveForm != this)
+                return false;
+
+            bool conCtrl = (Control.ModifierKeys & Keys.Control) == Keys.Control;
+
+            if (!conCtrl)
+            {
+                Control foco = ObtenerControlConFoco();
+
+                // Se recorre la cadena de padres porque el foco puede estar en el
+                // control de edicion de una celda o dentro de una pantalla hospedada.
+                for (Control c = foco; c != null; c = c.Parent)
+                {
+                    // F2 sobre una celda del DataGridView inicia la edicion.
+                    if (c is DataGridView)
+                        return false;
+
+                    // En Cargar Orden F2 ya se usa para buscar cliente / articulo.
+                    if (c is FrmCargarOrden)
+                        return false;
+                }
+            }
+
+            MostrarFormularioAsistencia();
+            return true; // consume la tecla para que no llegue al control
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern IntPtr GetFocus();
+
+        /// <summary>
+        /// Control que realmente tiene el foco del teclado. No sirve
+        /// Form.ActiveControl porque las pantallas se hospedan en un Panel
+        /// (los Panel no son ContainerControl) y la cadena se cortaria ahi.
+        /// </summary>
+        private static Control ObtenerControlConFoco()
+        {
+            IntPtr hWnd = GetFocus();
+            if (hWnd == IntPtr.Zero)
+                return null;
+
+            return Control.FromHandle(hWnd);
+        }
+
+        /// <summary>
+        /// Abre FrmAsistencia en modal. Si ya esta abierto, solo lo trae al frente.
+        /// </summary>
+        private void MostrarFormularioAsistencia()
+        {
+            foreach (Form abierto in Application.OpenForms)
+            {
+                if (abierto is FrmAsistencia)
+                {
+                    abierto.Activate();
+                    return;
+                }
+            }
+
+            using (var frmAsistencia = new FrmAsistencia())
+            {
+                frmAsistencia.ShowDialog(this);
+            }
         }
 
         //**** Instancias******
@@ -1599,6 +1688,7 @@ namespace CapaVisual_Login
 
         private void FrmPrincipal_FormClosed(object sender, FormClosedEventArgs e)
         {
+            Application.RemoveMessageFilter(this);
             Application.Exit();
         }
 

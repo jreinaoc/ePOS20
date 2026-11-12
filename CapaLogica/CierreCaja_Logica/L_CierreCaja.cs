@@ -819,7 +819,10 @@ namespace CapaLogica.CierreCaja_Logica
                                 {
                                     if (IActivarAsisDia == "1") // EPOS
                                     {
-                                        mostrarError("No ha marcado asistencia para la entrada del turno");
+                                        if (mostrarErrorAsistencia != null)
+                                            mostrarErrorAsistencia("No ha marcado asistencia para la entrada del turno");
+                                        else
+                                            mostrarError("No ha marcado asistencia para la entrada del turno");
 
                                         //DialogResult x = mostrarPregunta("No ha marcado asistencia para la entrada del turno, desea hacerlo ahora?", "Falta la hora de entrada");
                                         //if (x == DialogResult.Yes)
@@ -850,7 +853,7 @@ namespace CapaLogica.CierreCaja_Logica
                     // Despues de verificar la asistencia verifico el horario de descanso
                     if (OkAsis == true)
                     {
-                        if (VerificarTiempoMaxTrabajo(ds, mostrarError, sqlCom) == true)
+                        if (VerificarTiempoMaxTrabajo(ds, mostrarError, sqlCom, mostrarErrorAsistencia) == true)
                         {
                             return true;
                         }
@@ -963,7 +966,10 @@ namespace CapaLogica.CierreCaja_Logica
                                 {
                                     if (IActivarAsisDia == "1") // EPOS
                                     {
-                                        mostrarError("No ha marcado asistencia para la entrada del turno");
+                                        if (mostrarErrorAsistencia != null)
+                                            mostrarErrorAsistencia("No ha marcado asistencia para la entrada del turno");
+                                        else
+                                            mostrarError("No ha marcado asistencia para la entrada del turno");
 
                                         //DialogResult x = mostrarPregunta("No ha marcado asistencia para la entrada del turno, desea hacerlo ahora?", "Falta la hora de entrada");
                                         //if (x == DialogResult.Yes)
@@ -994,7 +1000,7 @@ namespace CapaLogica.CierreCaja_Logica
                     // Despues de verificar la asistencia verifico el horario de descanso
                     if (OkAsis == true)
                     {
-                        if (VerificarTiempoMaxTrabajo(ds, mostrarError, sqlCom) == true)
+                        if (VerificarTiempoMaxTrabajo(ds, mostrarError, sqlCom, mostrarErrorAsistencia) == true)
                         {
                             return true;
                         }
@@ -1020,7 +1026,7 @@ namespace CapaLogica.CierreCaja_Logica
                 return false;
             }
         }
-        public bool VerificarTiempoMaxTrabajo(DataSet dtAsis, Action<string> mostrarError, SqlCommand sqlCom)
+        public bool VerificarTiempoMaxTrabajo(DataSet dtAsis, Action<string> mostrarError, SqlCommand sqlCom, Action<string> mostrarErrorAsistencia = null)
         {
             if (TB_USUARIO.Id_Rol != "013")
             {
@@ -1048,7 +1054,13 @@ namespace CapaLogica.CierreCaja_Logica
                     }
                     else
                     {
-                        mostrarError("Han transcurrido más de " + tiempoMax + " horas desde su última marca de asistencia, registre su salida");
+                        // Si el formulario de mensajes soporta el boton "Marcar asistencia",
+                        // se usa para que el usuario pueda registrar su salida sin salir de la pantalla.
+                        if (mostrarErrorAsistencia != null)
+                            mostrarErrorAsistencia("Han transcurrido más de " + tiempoMax + " horas desde su última marca de asistencia, registre su salida");
+                        else
+                            mostrarError("Han transcurrido más de " + tiempoMax + " horas desde su última marca de asistencia, registre su salida");
+
                         return false;
                     }
                 }

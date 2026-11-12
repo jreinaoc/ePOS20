@@ -2721,11 +2721,9 @@ namespace CapaVisual_Login
                         }
                         else
                         {
-                            _FrmMensajes.co = 2;
-                            _FrmMensajes.avisomensaje("Han transcurrido más de " + tiempoMax + " horas desde su última marca de asistencia, registre su salida");
-                            _FrmMensajes.StartPosition = FormStartPosition.Manual; // Permite posicionarlo manualmente
-                            _FrmMensajes.Location = new System.Drawing.Point(600, 300); // Coordenadas específ
-                            _FrmMensajes.ShowDialog();
+                            // Se muestra con el boton "Marcar asistencia" para que el usuario
+                            // pueda registrar su salida desde el mismo mensaje.
+                            FrmMensajes.MostrarErrorAsistencia("Han transcurrido más de " + tiempoMax + " horas desde su última marca de asistencia, registre su salida");
                             return false;
                             //MessageBox.Show($"Hay más de {tiempoMax} horas desde su última marca en ASISTENCIA y por lo tanto debe marcar una Salida\n(Presione las teclas Ctrl + F2 para marcar su asistencia)",
                             //    "Más de 4 horas", MessageBoxButtons.OK, MessageBoxIcon.Information, MessageBoxDefaultButton.Button1);

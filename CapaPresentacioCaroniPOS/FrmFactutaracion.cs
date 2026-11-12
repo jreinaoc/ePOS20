@@ -1331,15 +1331,20 @@ namespace CapaVisual_Login
                     {
                         bool casheaAceptaTotalFinancido = _D_DetalleOrden.TB_PARAMETRO("CasheaTotalFina").ToString().Trim() == "1";
 
-                        if (!casheaAceptaTotalFinancido && Bolivares >= (Math.Round((TB_CAORDSER.OrSer_Saldo + Convert.ToDouble(_L_Facturacion.TotalIgtf(DgvAbonos))) - TotalAbono, 2)))
+                        if (!casheaAceptaTotalFinancido)
                         {
-                            _FrmMensajes.co = 2;
-                            _FrmMensajes.avisomensaje("El monto debe ser igual o menor al saldo de la orden");
-                            _FrmMensajes.ShowDialog();
-                            txtMonto2Bs.Focus();
-                            return;
+                            if (Bolivares >= (Math.Round((TB_CAORDSER.OrSer_Saldo + Convert.ToDouble(_L_Facturacion.TotalIgtf(DgvAbonos))) - TotalAbono, 2)))
+                            {
+                                _FrmMensajes.co = 2;
+                                _FrmMensajes.avisomensaje("El monto debe ser  menor al saldo de la orden");
+                                _FrmMensajes.ShowDialog();
+                                txtMonto2Bs.Focus();
+                                return;
 
+                            }
                         }
+
+                       
 
                         if (txtTranferencia.Text.Trim().Length >= 4)
                         {
