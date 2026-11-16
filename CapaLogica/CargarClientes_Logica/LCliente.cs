@@ -372,6 +372,69 @@ public string InsertarEmail(TB_CTEMAIL email)
         }
 
         /// <summary>
+        /// Separa el CSV de convenios del cliente (TB_CTEPPAL.CodConvenios) en codigos
+        /// individuales.
+        ///
+        /// La columna es texto libre y en produccion aparecen valores como "011",
+        /// "011,008", "011;008" o "011 008". Si solo se parte por coma, cualquier valor
+        /// con otro separador queda como un unico token ("011;008") que no coincide con
+        /// ninguna fila del panel de alianzas y por eso no se marca nada.
+        /// </summary>
+        public static string[] SepararCodigosConvenio(string csvConvenios)
+        {
+            if (string.IsNullOrWhiteSpace(csvConvenios))
+            {
+                return new string[0];
+            }
+
+            string[] partes = csvConvenios.Split(
+                new char[] { ',', ';', '|', '/', '-', ' ' },
+                StringSplitOptions.RemoveEmptyEntries);
+
+            List<string> codigos = new List<string>();
+
+            foreach (string parte in partes)
+            {
+                string codigo = parte.Trim();
+                if (codigo.Length > 0)
+                {
+                    codigos.Add(codigo);
+                }
+            }
+
+            return codigos.ToArray();
+        }
+
+        /// <summary>
+        /// Normaliza un codigo de convenio para poder compararlo sin depender del
+        /// relleno con ceros ni de los espacios.
+        ///
+        /// TB_CONVENIOS guarda los codigos con tres posiciones ("011"), pero el origen
+        /// del dato en TB_CTEPPAL puede escribir el mismo convenio sin ceros ("11").
+        /// Comparando el texto tal cual, "11" y "011" son distintos y la casilla del
+        /// panel queda sin marcar aunque el cliente tenga el convenio.
+        ///
+        /// Si el codigo es numerico se compara por valor; si no lo es, en mayusculas.
+        /// </summary>
+        public static string NormalizarCodigoConvenio(string codigoConvenio)
+        {
+            if (string.IsNullOrWhiteSpace(codigoConvenio))
+            {
+                return string.Empty;
+            }
+
+            string limpio = codigoConvenio.Trim();
+
+            int numero;
+            if (int.TryParse(limpio, out numero) && numero >= 0)
+            {
+                return numero.ToString();
+            }
+
+            return limpio.ToUpperInvariant();
+        }
+
+        /// <summary>
         /// Convenios de alianza que tienen cliente pagador asociado en TB_CONVENIOS:
         /// 008 Alianza Condominio, 009 Alianza Topochal y 010 Alianza Parkplay.
         /// El orden del arreglo es la prioridad: si el cliente tiene mas de uno, gana
@@ -400,16 +463,20 @@ public string InsertarEmail(TB_CTEMAIL email)
                 return null;
             }
 
-            // Codigos de convenio del cliente: "001" o "001,008".
-            string[] codigos = codConveniosCliente.Split(new char[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+            // Codigos de convenio del cliente: "001" o "001,008". Se usa el mismo
+            // separador tolerante que el panel de alianzas (acepta ";" "|" espacios)
+            // y se compara normalizado, porque el origen del dato puede guardar el
+            // convenio sin el relleno de ceros ("8" en lugar de "008").
+            string[] codigos = SepararCodigosConvenio(codConveniosCliente);
 
             foreach (string codigoAlianza in CodigosConveniosAlianza)
             {
                 bool tieneElConvenio = false;
+                string alianzaNormalizada = NormalizarCodigoConvenio(codigoAlianza);
 
                 foreach (string codigo in codigos)
                 {
-                    if (string.Equals(codigo.Trim(), codigoAlianza, StringComparison.OrdinalIgnoreCase))
+                    if (string.Equals(NormalizarCodigoConvenio(codigo), alianzaNormalizada, StringComparison.Ordinal))
                     {
                         tieneElConvenio = true;
                         break;

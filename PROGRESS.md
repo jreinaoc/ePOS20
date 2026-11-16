@@ -128,3 +128,39 @@ Correcciones respecto a la version anterior:
 - Las ramas BIOADMIN (huella) se dejaron intactas: no hay interfaz EPOS para abrir FrmAsistencia.
 - Compilacion: `CapaLogica.csproj` EXITCODE=0.
 - Mensajes de asistencia que YA tienen el boton: "No ha marcado asistencia para el dia de hoy", "No ha marcado asistencia para la entrada del turno", "Han transcurrido mas de N horas...".
+
+### 11. Alianzas: el convenio del cliente no se marcaba en el panel (2026-11-12)
+- Sintoma: cliente 18001087 cargado en FrmCargarOrden, con convenio en TB_CTEPPAL.CodConvenios, pero al abrir el panel de Alianzas la casilla no aparecia marcada.
+- Causa raiz (comparacion textual): `MarcarConveniosEnGrids` partia el CSV solo por coma y comparaba el texto tal cual contra `DgvConvenio.ColCodigo`. Dos casos lo rompian:
+  1. `TB_CONVENIOS.Codigo` esta rellenado con ceros ("011") y el origen del dato en TB_CTEPPAL puede guardar el mismo convenio sin ceros ("11"). Con comparacion textual no coinciden.
+  2. Si el CSV usa otro separador (";", "|", espacio, "/"), todo el valor queda como un unico token ("011;008") y no coincide con ninguna fila.
+- Cambios:
+  - `CapaLogica\CargarClientes_Logica\LCliente.cs`: nuevos helpers publicos estaticos
+    `SepararCodigosConvenio(csv)` (separa por , ; | / - y espacio) y
+    `NormalizarCodigoConvenio(codigo)` (numerico -> sin ceros a la izquierda; texto -> mayusculas).
+  - `L_Cliente.ObtenerClientePagadorAlianza`: usa los mismos helpers para decidir si el cliente tiene un convenio de alianza (008/009/010). Misma causa raiz: "8" vs "008".
+  - `FrmCargarOrden.MarcarConveniosEnGrids`: compara normalizado en ambos grids y registra en %TEMP%\convenios_error.log los codigos del cliente que NO encontraron fila (antes solo logueaba si no marcaba ninguno).
+  - `FrmCargarOrden.llenarcampos`: el cache de convenios se lee con la llave de la fila devuelta por la busqueda (`CTE_CedIden` / `CTE_Nacio`), no con lo que muestran los controles. El combo de nacionalidad solo tiene V, E y N: para cualquier otra letra quedaba vacio y la consulta por convenios no encontraba la fila.
+  - `FrmCargarOrden.RefrescarCodConveniosDesdeBase`: si cedula o nacionalidad estan vacias en los controles, cae a la fila de `dtCliente`.
+- Compilacion: `CapaLogica.csproj` y `CapaVisual_Login.csproj` EXITCODE=0.
+- DIAGNOSTICO PENDIENTE (sin cadena de conexion en esta maquina): si tras el fix sigue sin marcar, revisar %TEMP%\convenios_error.log (linea `FrmCargarOrden.MarcarConveniosEnGrids`) y consultar:
+    SELECT CTE_CedIden, CTE_Nacio, CodConvenios FROM TB_CTEPPAL WHERE CTE_CedIden = '18001087';
+    SELECT Codigo, Nombre, EsConvenio FROM TB_CONVENIOS WHERE Codigo IN ('011','11');
+    SELECT COL_LENGTH('dbo.TB_CTEPPAL','CodConvenios') AS ExisteColumna;
+  Si el convenio no existe en TB_CONVENIOS no hay fila que marcar: hay que darlo de alta en el catalogo.
+- CAUSA REAL CONFIRMADA (2026-11-12): la 011 SI esta en TB_CONVENIOS con EsConvenio = 1, pero NO CABIA en el grid.
+  Verificado contra BD085JR: TB_CONVENIOS tiene 11 filas, 6 con EsConvenio = 1 (001, 007, 008, 009, 010, 011);
+  011 "Empleado Banco Mercantil" es la SEXTA de la lista de alianzas.
+  `DgvConvenio` estaba en 443x131 con `ScrollBars = None`: con la fuente Century Gothic 11.25F entran ~4 filas,
+  el resto queda recortado y sin barra para llegar a el. Por eso el cajero no veia la 011 ni podia marcarla
+  (aunque el codigo de marcado era correcto y el dato coincidia exacto).
+- Fix de UI en `FrmCargarOrden.Designer.cs` (panel Alianzas):
+  - `Pnl_Convenio`: 465x429 -> 465x470 (cabe en tabPage1, que mide 1043x513).
+  - `DgvNoConvenio`: 443x130 -> 443x150 y `ScrollBars = Vertical`.
+  - `Lbl_Convenio_Titulo`: y 211 -> 225.
+  - `DgvConvenio`: y 229 -> 243, 443x131 -> 443x175 y `ScrollBars = Vertical`.
+  - `Btn_VolverConvenio`: y 384 -> 425.
+  Con esto se ven las 6 alianzas actuales y, si el catalogo crece, la barra de desplazamiento permite llegar al resto.
+- Compilacion: `CapaVisual_Login.csproj` EXITCODE=0.
+- NOTA: la normalizacion de codigos del punto 11 se mantiene (es correcta y evita el caso "11" vs "011"), pero NO era
+  la causa de este reporte: los datos son "011" exacto en ambas tablas.

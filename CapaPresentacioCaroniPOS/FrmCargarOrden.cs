@@ -10951,8 +10951,14 @@ if (e.KeyCode == Keys.Enter)
             //{
             //}
 
-            // Guardar los codigos de convenio del cliente para marcarlos en los grids al abrir el panel
-            codConveniosCliente = _L_Cliente.ObtenerCodConveniosCliente(Txt_Tap1_Cedula.Text.Trim(), Cbx_Tap1_Nacionalidad.Text.Trim());
+            // Guardar los codigos de convenio del cliente para marcarlos en los grids al abrir el panel.
+            // Se leen con la llave EXACTA de la fila que acaba de devolver la busqueda
+            // (CTE_CedIden / CTE_Nacio) y no con lo que muestran los controles: el combo de
+            // nacionalidad solo tiene V, E y N, asi que para un cliente con otra letra el
+            // combo queda vacio y la consulta por convenios no encontraría la fila.
+            string cedulaConvenios = dtCliente.Rows[0]["CTE_CedIden"].ToString().Trim();
+            string nacioConvenios = dtCliente.Rows[0]["CTE_Nacio"].ToString().Trim();
+            codConveniosCliente = _L_Cliente.ObtenerCodConveniosCliente(cedulaConvenios, nacioConvenios);
 
 
         }
@@ -17539,6 +17545,19 @@ if (e.KeyCode == Keys.Enter)
             string cedula = Txt_Tap1_Cedula.Text.Trim();
             string nacionalidad = Cbx_Tap1_Nacionalidad.Text.Trim();
 
+            // Respaldo: si alguno de los dos controles quedo vacio (el combo de
+            // nacionalidad solo trae V, E y N) se usa la fila del cliente ya cargada,
+            // que es la que devolvio la busqueda y por lo tanto tiene la llave real.
+            if ((string.IsNullOrWhiteSpace(cedula) || string.IsNullOrWhiteSpace(nacionalidad))
+                && dtCliente != null && dtCliente.Rows.Count > 0)
+            {
+                if (string.IsNullOrWhiteSpace(cedula))
+                    cedula = dtCliente.Rows[0]["CTE_CedIden"].ToString().Trim();
+
+                if (string.IsNullOrWhiteSpace(nacionalidad))
+                    nacionalidad = dtCliente.Rows[0]["CTE_Nacio"].ToString().Trim();
+            }
+
             // Sin cedula y nacionalidad no hay registro que leer: se deja el cache como esta.
             if (string.IsNullOrWhiteSpace(cedula) || string.IsNullOrWhiteSpace(nacionalidad))
                 return;
@@ -17691,8 +17710,31 @@ if (e.KeyCode == Keys.Enter)
             if (string.IsNullOrWhiteSpace(codConveniosCliente))
                 return;
 
-            string[] codigos = codConveniosCliente.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
-            HashSet<string> set = new HashSet<string>(codigos.Select(c => c.Trim()));
+            // El CSV del cliente y los codigos del panel se comparan NORMALIZADOS:
+            //  - el CSV puede traer otro separador (",", ";", "|", " ", "/", "-");
+            //  - el codigo puede venir sin el relleno de ceros de TB_CONVENIOS
+            //    ("11" en TB_CTEPPAL vs "011" en el catalogo).
+            // Comparando el texto tal cual, cualquiera de esos dos casos dejaba la
+            // casilla sin marcar aunque el cliente si tuviera el convenio.
+            HashSet<string> buscados = new HashSet<string>();
+            foreach (string codigo in L_Cliente.SepararCodigosConvenio(codConveniosCliente))
+            {
+                string normalizado = L_Cliente.NormalizarCodigoConvenio(codigo);
+                if (normalizado.Length > 0)
+                    buscados.Add(normalizado);
+            }
+
+            if (buscados.Count == 0)
+            {
+                LogDetalleCargaConvenios("FrmCargarOrden.MarcarConveniosEnGrids",
+                    "el CSV de convenios del cliente no contiene ningun codigo utilizable. "
+                    + "CSV='" + codConveniosCliente + "'"
+                    + " Cedula=" + Txt_Tap1_Cedula.Text.Trim()
+                    + " Nacionalidad=" + Cbx_Tap1_Nacionalidad.Text.Trim());
+                return;
+            }
+
+            HashSet<string> encontrados = new HashSet<string>();
 
             // Marcado por codigo segun lo ya guardado en el cliente: es una
             // restauracion de estado, no una accion del usuario, por lo que se
@@ -17705,20 +17747,26 @@ if (e.KeyCode == Keys.Enter)
             {
                 foreach (DataGridViewRow row in DgvConvenio.Rows)
                 {
-                    string codigo = row.Cells["ColCodigo"].Value?.ToString();
-                    if (!string.IsNullOrEmpty(codigo) && set.Contains(codigo.Trim()))
+                    string normalizado = L_Cliente.NormalizarCodigoConvenio(
+                        row.Cells["ColCodigo"].Value?.ToString());
+
+                    if (normalizado.Length > 0 && buscados.Contains(normalizado))
                     {
                         row.Cells["ColSeleccionar"].Value = true;
+                        encontrados.Add(normalizado);
                         marcadas++;
                     }
                 }
 
                 foreach (DataGridViewRow row in DgvNoConvenio.Rows)
                 {
-                    string codigo = row.Cells["ColNoCodigo"].Value?.ToString();
-                    if (!string.IsNullOrEmpty(codigo) && set.Contains(codigo.Trim()))
+                    string normalizado = L_Cliente.NormalizarCodigoConvenio(
+                        row.Cells["ColNoCodigo"].Value?.ToString());
+
+                    if (normalizado.Length > 0 && buscados.Contains(normalizado))
                     {
                         row.Cells["ColNoSeleccionar"].Value = true;
+                        encontrados.Add(normalizado);
                         marcadas++;
                     }
                 }
@@ -17742,13 +17790,21 @@ if (e.KeyCode == Keys.Enter)
             DgvConvenio.Refresh();
             DgvNoConvenio.Refresh();
 
-            // Log de SOLO FALLA: el cliente tiene codigos y ninguno calzo con las filas
+            // Log de SOLO FALLA: el cliente tiene codigos que no calzaron con las filas
             // del panel, que es el caso en que se abriria mostrando menos de lo guardado.
-            if (marcadas == 0)
+            // Se listan los codigos faltantes (y los que si existen en el panel) para
+            // poder distinguir dos causas distintas sin acceso a la base:
+            //  - el convenio no esta en TB_CONVENIOS (hay que darlo de alta), o
+            //  - el codigo viene en otro formato y no se pudo normalizar.
+            if (marcadas == 0 || encontrados.Count < buscados.Count)
             {
+                string[] faltantes = buscados.Where(codigo => !encontrados.Contains(codigo)).ToArray();
+
                 LogDetalleCargaConvenios("FrmCargarOrden.MarcarConveniosEnGrids",
-                    "el cliente tiene convenios pero ninguno coincidio con las filas del panel. "
-                    + "CSV=" + codConveniosCliente
+                    "el cliente tiene convenios que no se pudieron marcar en el panel. "
+                    + "CSV='" + codConveniosCliente + "'"
+                    + " Faltantes=" + string.Join(",", faltantes)
+                    + " Marcadas=" + marcadas
                     + " DgvConvenio=" + DgvConvenio.Rows.Count
                     + " DgvNoConvenio=" + DgvNoConvenio.Rows.Count
                     + " Cedula=" + Txt_Tap1_Cedula.Text.Trim()

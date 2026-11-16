@@ -1221,7 +1221,7 @@ namespace CapaVisual_Login
             this.Pnl_Convenio.Font = new System.Drawing.Font("Century Gothic", 11.25F);
             this.Pnl_Convenio.Location = new System.Drawing.Point(302, 40);
             this.Pnl_Convenio.Name = "Pnl_Convenio";
-            this.Pnl_Convenio.Size = new System.Drawing.Size(465, 429);
+            this.Pnl_Convenio.Size = new System.Drawing.Size(465, 470);
             this.Pnl_Convenio.TabIndex = 502;
             this.Pnl_Convenio.Visible = false;
             // 
@@ -1243,7 +1243,7 @@ namespace CapaVisual_Login
             this.Lbl_Convenio_Titulo.AutoSize = true;
             this.Lbl_Convenio_Titulo.Font = new System.Drawing.Font("Century Gothic", 11.25F, System.Drawing.FontStyle.Bold);
             this.Lbl_Convenio_Titulo.ForeColor = System.Drawing.Color.Black;
-            this.Lbl_Convenio_Titulo.Location = new System.Drawing.Point(12, 211);
+            this.Lbl_Convenio_Titulo.Location = new System.Drawing.Point(12, 225);
             this.Lbl_Convenio_Titulo.Name = "Lbl_Convenio_Titulo";
             this.Lbl_Convenio_Titulo.Size = new System.Drawing.Size(154, 18);
             this.Lbl_Convenio_Titulo.TabIndex = 0;
@@ -1271,13 +1271,16 @@ namespace CapaVisual_Login
             this.ColCodigo,
             this.ColNombre});
             this.DgvConvenio.EnableHeadersVisualStyles = false;
+            // Fuente algo menor que la del panel: con 11.25F las 6 alianzas del catalogo
+            // no entraban en el alto disponible (la 011 quedaba fuera de la vista).
+            this.DgvConvenio.Font = new System.Drawing.Font("Century Gothic", 9.75F);
             this.DgvConvenio.GridColor = System.Drawing.SystemColors.ControlLightLight;
-            this.DgvConvenio.Location = new System.Drawing.Point(12, 229);
+            this.DgvConvenio.Location = new System.Drawing.Point(12, 243);
             this.DgvConvenio.Name = "DgvConvenio";
             this.DgvConvenio.RowHeadersBorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.None;
             this.DgvConvenio.RowHeadersVisible = false;
-            this.DgvConvenio.ScrollBars = System.Windows.Forms.ScrollBars.None;
-            this.DgvConvenio.Size = new System.Drawing.Size(443, 131);
+            this.DgvConvenio.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
+            this.DgvConvenio.Size = new System.Drawing.Size(443, 175);
             this.DgvConvenio.TabIndex = 1;
             this.DgvConvenio.CellValueChanged += new System.Windows.Forms.DataGridViewCellEventHandler(this.DgvConvenio_CellValueChanged);
             this.DgvConvenio.CurrentCellDirtyStateChanged += new System.EventHandler(this.DgvConvenio_CurrentCellDirtyStateChanged);
@@ -1335,13 +1338,14 @@ namespace CapaVisual_Login
             this.ColNoCodigo,
             this.ColNoNombre});
             this.DgvNoConvenio.EnableHeadersVisualStyles = false;
+            this.DgvNoConvenio.Font = new System.Drawing.Font("Century Gothic", 9.75F);
             this.DgvNoConvenio.GridColor = System.Drawing.SystemColors.ControlLightLight;
             this.DgvNoConvenio.Location = new System.Drawing.Point(12, 65);
             this.DgvNoConvenio.Name = "DgvNoConvenio";
             this.DgvNoConvenio.RowHeadersBorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.None;
             this.DgvNoConvenio.RowHeadersVisible = false;
-            this.DgvNoConvenio.ScrollBars = System.Windows.Forms.ScrollBars.None;
-            this.DgvNoConvenio.Size = new System.Drawing.Size(443, 130);
+            this.DgvNoConvenio.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
+            this.DgvNoConvenio.Size = new System.Drawing.Size(443, 150);
             this.DgvNoConvenio.TabIndex = 3;
             // 
             // ColNoSeleccionar
@@ -1370,7 +1374,7 @@ namespace CapaVisual_Login
             this.Btn_VolverConvenio.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.Btn_VolverConvenio.Font = new System.Drawing.Font("Century Gothic", 11.25F);
             this.Btn_VolverConvenio.ForeColor = System.Drawing.Color.White;
-            this.Btn_VolverConvenio.Location = new System.Drawing.Point(333, 384);
+            this.Btn_VolverConvenio.Location = new System.Drawing.Point(333, 425);
             this.Btn_VolverConvenio.Name = "Btn_VolverConvenio";
             this.Btn_VolverConvenio.Size = new System.Drawing.Size(120, 35);
             this.Btn_VolverConvenio.TabIndex = 4;
