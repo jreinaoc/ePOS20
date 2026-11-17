@@ -146,6 +146,11 @@ namespace CapaVisual_Login
         private int _idgiftCardWebValidado = 0;
         private decimal _montoAplicadoGiftCardValidado = 0;
 
+        // Cache de la promocion Seguros Mercantil (259) para no consultar
+        // la base de datos en cada tecla del campo N° Transferencia.
+        private string _clavePromoSegurosMercantil = "";
+        private bool _promoSegurosMercantilOrden = false;
+
         private void FrmDetalleOrden_Load(object sender, EventArgs e)
         {
             maxCantidadReintentosCahea = Convert.ToInt32(_D_DetalleOrden.TB_PARAMETRO("CantReintCashea"));
@@ -837,9 +842,59 @@ namespace CapaVisual_Login
 
         }
 
+        private void txtTranferencia_Enter(object sender, EventArgs e)
+        {
+            ConfigurarCampoTransferenciaSeguros();
+        }
+
+        private void txtTranferencia_TextChanged(object sender, EventArgs e)
+        {
+            //En modo Seguros Mercantil el campo solo admite A + 10 digitos.
+            //Este filtro tambien cubre el pegado de texto con el mouse.
+            if (!EsTransferenciaSegurosMercantil())
+                return;
+
+            //Si el campo se esta limpiando, la A se coloca al enfocar (Enter/Click).
+            if (string.IsNullOrEmpty(txtTranferencia.Text))
+                return;
+
+            string digitos = SoloDigitos(txtTranferencia.Text);
+            if (digitos.Length > 10)
+                digitos = digitos.Substring(0, 10);
+
+            string valorNormalizado = "A" + digitos;
+
+            if (txtTranferencia.Text != valorNormalizado)
+            {
+                txtTranferencia.Text = valorNormalizado;
+                txtTranferencia.SelectionStart = valorNormalizado.Length;
+            }
+        }
+
         private void txtTranferencia_KeyPress(object sender, KeyPressEventArgs e)
         {
             txtTranferencia.ForeColor = System.Drawing.Color.Black;
+
+            if (EsTransferenciaSegurosMercantil())
+            {
+                if (e.KeyChar == 13)
+                {
+                    DtpFecha.Focus();
+                    e.Handled = true;
+                    return;
+                }
+
+                //Se permiten teclas de control (borrar, flechas, Ctrl+V).
+                //El prefijo A se restaura en txtTranferencia_TextChanged.
+                if (char.IsControl(e.KeyChar))
+                    return;
+
+                if (!char.IsDigit(e.KeyChar))
+                    e.Handled = true;
+
+                return;
+            }
+
             if (CbxMetodosPago2.Text == "Transferencia Divisa" | (CbxMetodosPago2.Text.Trim() == "Transferencia" && CbxBancoRecp.SelectedValue.ToString() == "112" | CbxBancoRecp.Text == "SEGUROS MERCANTIL") || (CbxMetodosPago2.Text.Trim() == "Transferencia" && CbxBanco.SelectedValue.ToString() == "112" || CbxBanco.Text == "SEGUROS MERCANTIL"))
             { 
 
@@ -1070,6 +1125,10 @@ namespace CapaVisual_Login
                 //Banco 112 (SEGUROS MERCANTIL) solo se permite en ordenes con la promo 259
                 if (!ValidarBancoSegurosMercantil()) return;
 
+                //Promocion Seguros Mercantil + Transferencia: el numero debe ser A + 10 digitos
+                if (EsTransferenciaSegurosMercantil() && !ValidarNroTransferenciaSeguros())
+                    return;
+
                 //CbxBanco.SelectedIndex = 0;
                 LimpiaVariablesIdAbonoPagoMovil();
                 Double Bolivares = 0.00;
@@ -1218,15 +1277,8 @@ namespace CapaVisual_Login
                         }
 
 
-                        if (!Regex.IsMatch(txtTranferencia.Text, @"^[Aa]\d+$") || txtTranferencia.Text.Length != 11)
-                        {
-                            _FrmMensajes.co = 2;
-                            _FrmMensajes.avisomensaje("El número de referencia es incorrecto, debe tener 11 digitos");
-                            _FrmMensajes.ShowDialog();
-
-                            // Opcional: Detiene la ejecución del método si la validación falla
-                            return;
-                        }
+                        //La validacion del numero de transferencia Seguros Mercantil
+                        //se centralizo al inicio de btnProcesar2_Click.
                     }
 
                     if (CbxBanco.SelectedValue?.ToString() == "115" | CbxBancoRecp.SelectedValue?.ToString() == "115")
@@ -5484,6 +5536,11 @@ namespace CapaVisual_Login
 
                 // ----CONSULTO PAGOS EN DIVISA
                 DtIGTF = _D_DetalleOrden.PagosConIGTF(TB_CAORDSER.Cod_Sucursal, txtNumeroOrden.Text, TB_CAORDSER.Revision, command);
+
+                //Numero de transferencia Seguros Mercantil (promo 259 + Transferencia)
+                string nroTransferenciaSeguros = _D_DetalleOrden.ObtenerNroTransferenciaSeguros(
+                    TB_CAORDSER.Cod_Sucursal, txtNumeroOrden.Text, TB_CAORDSER.Revision, command);
+
                 string Fecha2 = DateTime.Today.ToString("yyyyMMdd");
 
                 // Se valida si es factura manual 
@@ -6259,6 +6316,13 @@ namespace CapaVisual_Login
 
                             resp = objVmax.TextoNoFiscal("");
                             resp = objVmax.TextoNoFiscal("Numero Orden: " + txtNumeroOrden.Text);
+
+                            string nroTransferenciaSegurosImpresion = NormalizarNroTransferenciaSeguros(nroTransferenciaSeguros);
+                            if (!string.IsNullOrEmpty(nroTransferenciaSegurosImpresion))
+                            {
+                                resp = objVmax.TextoNoFiscal("Orden Seguros Mercantil: " + nroTransferenciaSegurosImpresion);
+                            }
+
                             resp = objVmax.TextoNoFiscal("");
                                 
                             string ImpTextNoFiscal = _D_DetalleOrden.TB_PARAMETRO("ImpTextNoFiscal");
@@ -9056,6 +9120,133 @@ namespace CapaVisual_Login
             _FrmMensajes.avisomensaje(mensaje);
             _FrmMensajes.ShowDialog();
             return false;
+        }
+
+        /// <summary>
+        /// Indica si el pago actual es una transferencia de una orden con la
+        /// promocion Seguros Mercantil (259).
+        /// </summary>
+        private bool EsTransferenciaSegurosMercantil()
+        {
+            if (CbxMetodosPago2 == null || CbxMetodosPago2.Text == null)
+                return false;
+
+            if (CbxMetodosPago2.Text.Trim() != "Transferencia")
+                return false;
+
+            if (string.IsNullOrEmpty(TB_CAORDSER.NumOrdserv))
+                return false;
+
+            string clave = (TB_CAORDSER.Cod_Sucursal ?? "") + "|" +
+                           (TB_CAORDSER.NumOrdserv ?? "") + "|" +
+                           (TB_CAORDSER.Revision ?? "");
+
+            if (clave != _clavePromoSegurosMercantil)
+            {
+                try
+                {
+                    _promoSegurosMercantilOrden = _D_DetalleOrden.OrdenTieneProm259(
+                        TB_CAORDSER.Cod_Sucursal, TB_CAORDSER.NumOrdserv);
+                    _clavePromoSegurosMercantil = clave;
+                }
+                catch (Exception)
+                {
+                    //Si no se puede validar la promo, se deja el campo en modo normal.
+                    return false;
+                }
+            }
+
+            return _promoSegurosMercantilOrden;
+        }
+
+        /// <summary>
+        /// Prefija la A en el campo N° Transferencia cuando el pago es
+        /// Seguros Mercantil + Transferencia y deja el cursor despues de la A.
+        /// </summary>
+        private void ConfigurarCampoTransferenciaSeguros()
+        {
+            if (!EsTransferenciaSegurosMercantil())
+            {
+                txtTranferencia.MaxLength = 15;
+
+                //Si quedo la A del modo Seguros Mercantil, se retira al cambiar
+                //a otro metodo de pago (Transferencia Divisa si admite texto libre).
+                if (txtTranferencia.Text == "A" && CbxMetodosPago2.Text.Trim() != "Transferencia Divisa")
+                    txtTranferencia.Text = "";
+
+                return;
+            }
+
+            txtTranferencia.MaxLength = 11;
+
+            string textoActual = txtTranferencia.Text ?? "";
+            string digitos = SoloDigitos(textoActual);
+            if (digitos.Length > 10)
+                digitos = digitos.Substring(0, 10);
+
+            string valorNormalizado = "A" + digitos;
+
+            if (textoActual != valorNormalizado)
+                txtTranferencia.Text = valorNormalizado;
+
+            //Cursor inmediatamente despues de la A cuando el campo esta vacio
+            //o cuando se normalizo el valor; si el usuario hizo clic para editar
+            //un valor existente, se respeta la posicion del cursor.
+            if (textoActual != valorNormalizado || valorNormalizado.Length <= 1)
+                txtTranferencia.SelectionStart = valorNormalizado.Length;
+        }
+
+        /// <summary>
+        /// Valida que el numero de transferencia Seguros Mercantil tenga
+        /// exactamente A + 10 digitos.
+        /// </summary>
+        private bool ValidarNroTransferenciaSeguros()
+        {
+            string valor = (txtTranferencia.Text ?? "").Trim();
+
+            if (valor.StartsWith("A", StringComparison.OrdinalIgnoreCase))
+                valor = valor.Substring(1);
+
+            valor = "A" + SoloDigitos(valor);
+
+            if (Regex.IsMatch(valor, @"^A\d{10}$"))
+            {
+                txtTranferencia.Text = valor;
+                return true;
+            }
+
+            _FrmMensajes.co = 2;
+            _FrmMensajes.avisomensaje("El número de transferencia de Seguros Mercantil debe tener el formato A seguido de 10 dígitos");
+            _FrmMensajes.ShowDialog();
+            return false;
+        }
+
+        private static string SoloDigitos(string valor)
+        {
+            if (string.IsNullOrEmpty(valor))
+                return "";
+
+            StringBuilder resultado = new StringBuilder(valor.Length);
+            foreach (char caracter in valor)
+            {
+                if (char.IsDigit(caracter))
+                    resultado.Append(caracter);
+            }
+
+            return resultado.ToString();
+        }
+
+        /// <summary>
+        /// Normaliza el valor devuelto por la SP para imprimirlo:
+        /// antepone la A y conserva los digitos guardados (ordenes antiguas).
+        /// </summary>
+        private static string NormalizarNroTransferenciaSeguros(string valor)
+        {
+            string digitos = SoloDigitos(valor);
+            if (digitos.Length == 0)
+                return "";
+
+            return "A" + digitos;
         }
 
         /// <summary>
@@ -11881,6 +12072,12 @@ namespace CapaVisual_Login
 
         private void txtTranferencia_Click(object sender, EventArgs e)
         {
+            if (EsTransferenciaSegurosMercantil())
+            {
+                ConfigurarCampoTransferenciaSeguros();
+                return;
+            }
+
             if (txtTranferencia.Text == "XXXX-XXXX-XXXX-XXXX")
             {
                 txtTranferencia.Text = ""; // Limpiamos la caja por completo

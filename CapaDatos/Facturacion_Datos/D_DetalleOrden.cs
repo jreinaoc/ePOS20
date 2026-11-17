@@ -2415,6 +2415,71 @@ namespace CapaDatos.DetalleOrden_Datos
             return result != null && result != DBNull.Value;
         }
 
+        /// <summary>
+        /// Obtiene el numero de transferencia guardado para una orden con la
+        /// promocion de Seguros Mercantil (259). Devuelve cadena vacia si la
+        /// orden no aplica o si no se pudo consultar.
+        /// Se reutiliza el command de la transaccion de facturacion para ver
+        /// los abonos que todavia no se han confirmado.
+        /// </summary>
+        public string ObtenerNroTransferenciaSeguros(string codSucursal, string numOrden, string revision, SqlCommand command = null)
+        {
+            SqlConnection conexionPropia = null;
+            bool comandoPropio = command == null;
+            SqlCommand cmd = command;
+
+            try
+            {
+                if (cmd == null)
+                {
+                    conexionPropia = cn.LeerCadena();
+                    cmd = conexionPropia.CreateCommand();
+                }
+
+                cmd.CommandText = "SP_CPOS_ObtenerNroTransferenciaSeguros";
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.AddWithValue("@CodSucursal", codSucursal ?? "");
+                cmd.Parameters.AddWithValue("@NumOrdserv", numOrden ?? "");
+                cmd.Parameters.AddWithValue("@Revision", revision ?? "");
+                cmd.CommandTimeout = 120;
+
+                object result = cmd.ExecuteScalar();
+                cmd.Parameters.Clear();
+
+                if (result == null || result == DBNull.Value)
+                    return "";
+
+                return Convert.ToString(result).Trim();
+            }
+            catch (Exception)
+            {
+                //La factura debe poder imprimirse aunque falle la consulta.
+                return "";
+            }
+            finally
+            {
+                if (cmd != null)
+                {
+                    //Si la SP no existe o falla, no deben quedar parametros
+                    //en el command compartido de la transaccion.
+                    try { cmd.Parameters.Clear(); }
+                    catch (Exception) { }
+                }
+
+                if (comandoPropio && cmd != null)
+                {
+                    cmd.Dispose();
+                }
+
+                if (conexionPropia != null)
+                {
+                    if (conexionPropia.State == ConnectionState.Open)
+                        conexionPropia.Close();
+                    conexionPropia.Dispose();
+                }
+            }
+        }
+
 
         public DataSet AplicarCondicionPromoFactura(Dictionary<string, string> parametros = null, SqlCommand command = null)
         {

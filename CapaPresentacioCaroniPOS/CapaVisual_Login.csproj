@@ -75,6 +75,9 @@
   <PropertyGroup>
     <SignAssembly>false</SignAssembly>
   </PropertyGroup>
+  <PropertyGroup>
+    <StartupObject>CapaVisual_Login.Program</StartupObject>
+  </PropertyGroup>
   <ItemGroup>
     <Reference Include="BibliotecaAppEnvioEmail, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
       <SpecificVersion>False</SpecificVersion>

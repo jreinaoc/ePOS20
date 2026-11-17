@@ -164,3 +164,39 @@ Correcciones respecto a la version anterior:
 - Compilacion: `CapaVisual_Login.csproj` EXITCODE=0.
 - NOTA: la normalizacion de codigos del punto 11 se mantiene (es correcta y evita el caso "11" vs "011"), pero NO era
   la causa de este reporte: los datos son "011" exacto en ambas tablas.
+### 12. Promocion 277 "Ahorra y ve Mejor III" (2026-11-12)
+- Vigencia: 05/12/2026 al 15/01/2027. 20% para rangos AS, BS, CS, DS, ES, FS; 15% para GS, HS, IS, JS, KS, LS, MS, NS, OS, PS, QS, RS.
+- Archivo: `Scripts\Promo_277_AhorraYVeMejor_III.sql` (idempotente, SQL Server 2008 R2).
+- Contenido:
+  1. SP `dbo.CPOS_AhorrayVeMejor_III` (mismo contrato que 254/266/276: RESULTADO, CODPROM, PRECIOMONT_DESC, PRECIOCRT_DESC, PRECIOAR_DESC, PORCDCTO, PORC_SERVICIO_DESC, DCTO_ML_TODAS_LINEAS; segundo resultset excluye A000004).
+  2. Rama `'277'` en `pEvaluoPromociones` insertada dinamicamente (ancla antes del bloque CASADA `'232'`; respaldo despues de los DECLARE BIT). No reemplaza el procedimiento completo.
+  3. Registro en `TB_PROMOCIONES` con fechas y `Prom_Cond1 = 'DESCUENTO = 0'`.
+- Reglas aplicadas en el SP: solo CONVENCIONAL/002 o DIRECTA/001; montura propia = 0; cristal propio = 0; cristal no vacio (no montura sola); montura/cristal/AR sin `PorctDescuento` (evita doble descuento).
+- El descuento se aplica cambiando el precio unitario (`ART_PVP`), por lo que NO aparece como linea de descuento en la factura.
+- LC y prima A000004 quedan sin descuento (mismo criterio que 254/266/276).
+- No se ejecuto contra la BD: el servidor `vcaronibd1\vcaronibd1` no estaba accesible al generar el script.
+
+### 13. Numero de transferencia Seguros Mercantil (2026-11-16)
+- Objetivo: en ordenes con la promocion 259 y metodo de pago "Transferencia", capturar el numero con formato `A` + 10 digitos y luego imprimirlo en la factura fiscal debajo de "Numero Orden".
+- Archivo SQL: `Scripts\SP_CPOS_ObtenerNroTransferenciaSeguros.sql` (idempotente, SQL Server 2008 R2).
+  - SP `dbo.SP_CPOS_ObtenerNroTransferenciaSeguros` (@CodSucursal, @NumOrdserv, @Revision).
+  - Valida promo 259 en `TB_DEORDSER`, pago "Transferencia" en `TB_TIPOPAGO`, abono no anulado y referencia con al menos un digito.
+  - Devuelve el primer pago registrado (`ORDER BY ID_Abono`) o NULL si no aplica.
+- Capa de datos: `D_DetalleOrden.ObtenerNroTransferenciaSeguros(...)` reutiliza el `SqlCommand` de la transaccion de facturacion para ver los abonos aun no confirmados.
+- Captura (`FrmFactutaracion.cs`):
+  - `txtTranferencia_Enter` / `Click` prefijan `A` y dejan el cursor despues cuando la orden es promo 259 + Transferencia.
+  - `txtTranferencia_TextChanged` mantiene `A` + hasta 10 digitos y cubre el pegado con mouse.
+  - `txtTranferencia_KeyPress` solo permite digitos en ese modo.
+  - `MaxLength` pasa a 11 en el modo y vuelve a 15 al cambiar de metodo.
+- Validacion: al procesar el pago se exige exactamente `^A\d{10}$`; si no cumple, se muestra el mensaje y no se agrega el abono.
+- Impresion: en `ImprimirFacturaFiscal` se consulta la SP antes de abrir la factura y se imprime `Orden Seguros Mercantil: A##########` solo si hay valor.
+- Datos historicos: si la referencia guardada no tiene la `A`, se antepone y se conservan los digitos almacenados.
+- Compilacion: `ePOS.sln` Debug EXITCODE=0 (solo warnings preexistentes).
+- Pruebas sugeridas:
+  1. Venta normal con Transferencia: no debe aparecer la linea en la factura.
+  2. Orden promo 259 + Transferencia: el campo debe abrir con `A` y cursor despues; solo acepta 10 digitos.
+  3. Intentar procesar con menos de 10 digitos o con letras: debe bloquear el pago con el mensaje de formato.
+  4. Facturar la orden anterior: debe imprimir `Orden Seguros Mercantil: A##########` debajo de `Numero Orden`.
+  5. Orden antigua con referencia sin `A`: debe imprimir `A` + los digitos guardados.
+  6. Orden con dos pagos Transferencia: debe imprimir el primero registrado con digitos.
+- PENDIENTE: ejecutar `Scripts\SP_CPOS_ObtenerNroTransferenciaSeguros.sql` en la BD y probar en mostrador los escenarios anteriores.

@@ -1502,7 +1502,9 @@ namespace CapaVisual_Login
             this.txtTranferencia.TabIndex = 34;
             this.txtTranferencia.WordWrap = false;
             this.txtTranferencia.Click += new System.EventHandler(this.txtTranferencia_Click);
+            this.txtTranferencia.Enter += new System.EventHandler(this.txtTranferencia_Enter);
             this.txtTranferencia.KeyPress += new System.Windows.Forms.KeyPressEventHandler(this.txtTranferencia_KeyPress);
+            this.txtTranferencia.TextChanged += new System.EventHandler(this.txtTranferencia_TextChanged);
             // 
             // CbxMoneda
             // 
