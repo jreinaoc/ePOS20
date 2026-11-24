@@ -164,3 +164,177 @@ Correcciones respecto a la version anterior:
 - Compilacion: `CapaVisual_Login.csproj` EXITCODE=0.
 - NOTA: la normalizacion de codigos del punto 11 se mantiene (es correcta y evita el caso "11" vs "011"), pero NO era
   la causa de este reporte: los datos son "011" exacto en ambas tablas.
+
+### 12. Script 279/280: Msg 2714 al ejecutar dos veces (2026-11-16)
+- Sintoma: `Promo_50HrsIIYNavidadCaroni_2026_279_280.sql` falla en la segunda ejecucion con
+  "Msg 2714 ... There is already an object named 'CPOS_Promo_50HorasCaroni_II'".
+- Causa raiz (estructura de lotes): faltaba un `GO` despues del `END` que cierra
+  `CPOS_Promo_NavidadCaroni_2026`. Un `CREATE PROCEDURE` se lleva TODO lo que sigue hasta el
+  proximo `GO`, asi que el bloque `IF EXISTS ... DROP PROCEDURE [dbo].[CPOS_Promo_50HorasCaroni_II]`
+  quedo DENTRO del cuerpo del procedimiento de Navidad y nunca se ejecutaba al instalar.
+  Verificado contra BD085JR: `OBJECT_DEFINITION('dbo.CPOS_Promo_NavidadCaroni_2026')` tenia el
+  DROP en su linea interna 193; el cuerpo tenia 194 lineas (185 lineas de codigo propio + el DROP
+  ajeno). Reproducido en tempdb con procedimientos de prueba: sin el `GO`, el DROP aparece en la
+  definicion del primer procedimiento del lote y la segunda ejecucion falla con 2714.
+- Riesgo mayor encontrado: mientras ese cuerpo siga en la base, cada vez que se aplique la promo
+  280 el procedimiento ejecuta el DROP y BORRA `CPOS_Promo_50HorasCaroni_II` -> la promo 279
+  empieza a fallar con "Could not find stored procedure". `pEvaluoPromociones` tiene las ramas
+  279 (EXEC CPOS_Promo_50HorasCaroni_II) y 280 (EXEC CPOS_Promo_NavidadCaroni_2026).
+- Fix: `GO` nuevo despues del `END` de Navidad y comentario explicando por que es obligatorio;
+  el guard del DROP de 50 Horas II queda como lote propio (se estandarizo a
+  `IF EXISTS (SELECT 1 FROM sys.objects WHERE object_id = OBJECT_ID(...) AND type IN (N'P','N'PC'))`).
+- Verificacion: los lotes de los tres procedimientos se extrajeron, se renombraron a `ZZ_*` y se
+  ejecutaron DOS veces seguidas en tempdb -> EXITCODE=0 en ambas; luego se comprobo que
+  `ZZ_CPOS_Promo_NavidadCaroni_2026` ya NO contiene ningun `DROP PROCEDURE`. tempdb quedo limpio.
+- Barrido preventivo: se escanearon los 465 .sql de `C:\Users\jreina\Desktop\Script` buscando lotes
+  con `CREATE PROCEDURE` seguido de un `DROP PROCEDURE` sin `GO` intermedio: ninguno mas.
+- PENDIENTE: re-ejecutar el script corregido en BD085JR para reemplazar el cuerpo contaminado de
+  Navidad (el script ya es idempotente).
+
+### 13. Auditoria del mapeo de sucursales en OJO_SOLO_PRODUCCION_ConfigCashea.sql (2026-11-18)
+- Archivo auditado: `C:\Users\jreina\Desktop\Script\OJO_SOLO_PRODUCCION_ConfigCashea.sql` (tabla variable @Mapeo).
+- Inventario del script: 67 filas -> 64 sucursales distintas, 66 UUID de caja. Solo 155 (cajas 1 y 2) y 143
+  (cajas 1, 2 y una fila extra sin caja) tienen mas de una fila.
+- Comparado contra la lista de referencia entregada por el usuario (73 codigos):
+  - FALTAN 9: 145, 147, 160, 161, 163, 251, 252, 301, 302. Ninguna aparece en el script.
+  - SOBRAN 0: los 64 codigos del script estan en la lista de referencia. Cobertura 64/73 = 87.7%.
+  - Efecto: en esas 9 sucursales el script imprime "AVISO: La sucursal X no existe en el mapeo de Cashea.
+    No se realizara ningun cambio." y sale sin configurar nada (RETURN en el paso 4.1).
+- Anomalias internas detectadas (no relacionadas con la lista):
+  1. Linea 160: la sucursal 143 aparece con una SEGUNDA ApiKey (a0f37a0b...) distinta de la de las lineas
+     140-141 (9493dab3...). El SELECT DISTINCT del paso 5.b inserta DOS filas Cashea_ApiKey para 143.
+  2. Linea 139: UUID de la 127 con 35 caracteres ('ecfcfe6-...', primer bloque de 7).
+  3. Linea 144: UUID de la 078 con 35 caracteres ('cd30948-...').
+  4. Linea 2: `set TipoPag_ST = 'A' where COD_PAGO = '024'` con comentario "Inactiva integracion Cashea";
+     'A' = Activo (023 y 026 estan en 'A', 024 esta en 'I'), asi que la sentencia REACTIVA el 024.
+- Verificado contra BD085JR: TB_SUCURSALES tiene 69 filas; NO contiene 145,147,160,161,163,301,302 y si
+  contiene 251/252 (Internet = 0). Es decir, el catalogo local no sirve como lista de referencia.
+- PENDIENTE: conseguir ApiKey y UUID de caja de las 9 sucursales faltantes (los entrega Cashea) para
+  agregarlas a @Mapeo. Sin esos datos no se pueden inventar las filas.
+
+### 14. Validacion de "credenciales-Optica Caroni (1)" contra ConfigCashea (2026-11-18)
+- El archivo `C:\Users\jreina\Desktop\Script\credenciales-Optica Caroni (1)` NO tiene extension pero es un PDF
+  (cabecera %PDF-1.3, 66.5 KB) y esta CIFRADO.
+- Detalle del cifrado: /Filter /Standard, /V 1, /R 2 (RC4 40 bits), /P -4 (todos los permisos concedidos),
+  /Encrypt 159 0 R con /O y /U de 32 bytes. P = -4 con todos los permisos abiertos indica que el cifrado
+  existe solo para exigir contrasena de apertura (password de usuario), no por DRM.
+- `pdftotext -layout` y `pdftotext -upw ""` fallan ambos con "Command Line Error: Incorrect password".
+  El PDF se compone de texto (15 referencias a /Font, 3 a /Image): una vez abierto el texto se extrae bien.
+- No hay otra transcripcion de los datos: se buscaron las cadenas de la ApiKey/UUID de la sucursal 112
+  ('e1f328ee...', 'ae3eba9b...') en Desktop y Documents y solo aparecen en los dos scripts ConfigCashea.
+- BLOQUEO: se necesita la contrasena del PDF (o un export sin cifrar) para hacer el diff fila por fila
+  contra las 67 filas de @Mapeo de OJO_SOLO_PRODUCCION_ConfigCashea.sql.
+
+### 15. Diff credenciales Cashea (PDF) vs OJO_SOLO_PRODUCCION_ConfigCashea.sql (2026-11-18)
+- Fuente de verdad: `credenciales-Optica Caroni (1)` (PDF cifrado, abierto con pdftotext -upw). 71 entradas:
+  64 con codigo `SUC. NNN` y 7 sin codigo (todas Farmatodo/otras: La Florida, Trigalena, Maracaibo,
+  Fuerzas Armadas CCS, Lecheria, Los Palos Grandes, Nelly).
+- Estado del script al momento del diff: 74 filas / 69 codigos (el usuario agrego 160,161,163,301,302
+  desde otra fuente; esos 5 no figuran en el PDF y no se pueden validar con el).
+- DIFERENCIAS DE APIKEY (2):
+  - 019 linea 113: PDF b63e64a0... / script 663e64a0... (primer caracter).
+  - 015 linea 129: PDF 7b288c08... / script 76288c08... (segundo caracter).
+- APIKEY MAL ASIGNADA (1): linea 160 tiene la ApiKey `a0f37a0b...` que en el PDF pertenece a
+  "Optica Caroni Farmatodo Lecheria" (entrada SIN codigo), asignada al codigo 143. El resultado es que
+  la 143 queda con DOS ApiKey distintas y el SELECT DISTINCT del paso 5.b inserta 2 filas Cashea_ApiKey.
+- DIFERENCIAS DE UUID (6):
+  - 082 linea 138: PDF 14146e0b-4da1-457f-95c8-9856d1a39724 / script ...-457f-9588-...
+  - 127 linea 139: PDF eecfcfe6-ddf4-... / script ecfcfe6-ddf4-...   (falta la 'e' inicial, 35 car)
+  - 078 linea 144: PDF acd30948-6988-4b95-... / script cd30948-6988-4695-... (falta 'a' y 4b95 vs 4695)
+  - 031 linea 146: PDF e55c4936-8b22-4223-85e7-... / script ...-8577-...
+  - 021 linea 148: PDF 5eb72d6c-b3b3-44d1-a018-65e24d0b6961 / script ...-6524d0b69619
+  - 131 linea 150: PDF a5632a4e-85a6-... / script a5632a4e-856a-...
+  Resultado: 56 de los 64 codigos del PDF quedan exactos; 8 tienen diferencias.
+- NO faltan sucursales del PDF en el script: los 64 codigos del PDF estan presentes.
+- Las 7 entradas del PDF sin codigo: 6 ApiKeys NO estan en el script (FARMATODO LA FLORIDA,
+  la Trigalena, Maracaibo, Fuerzas Armadas CCS, LOS PALOS GRANDES, Nelly) y la de Lecheria esta mal
+  asignada a 143. Esas sucursales quedarian sin configuracion de Cashea.
+- BUG ESTRUCTURAL (critico): el usuario cambio la 4a columna de `NroCaja INT` a `HostName VARCHAR(50)`.
+  El paso 5.d filtra `AND m.HostName IS NOT NULL`, y solo 155/301/302 tienen valor -> 66 de 69 sucursales
+  NO insertarian Cashea_Uuid_Caja. En la version anterior todas las filas de una caja tenian NroCaja = 1.
+  Ademas `CASE m.HostName WHEN 1` depende de conversion implicita varchar->int: si algun dia se guarda
+  un hostname real en esa columna, revienta. Deberia ser `WHEN '1'` / `WHEN '2'`.
+- PENDIENTE: aplicar las 8 correcciones, borrar la fila 160 (o reasignar esa ApiKey a la sucursal de
+  Lecheria que corresponda), decidir el tema HostName/NroCaja y agregar las 6 entradas Farmatodo con su codigo.
+
+### 16. Msg 2714 en Promo_50HrsIIYNavidadCaroni_2026_279_280.sql - RESUELTO y desplegado (2026-11-23)
+- Causa raiz: faltaba un GO. El bloque IF EXISTS/DROP de CPOS_Promo_50HorasCaroni_II estaba en el MISMO
+  lote que el CREATE de CPOS_Promo_NavidadCaroni_2026, asi que el DROP quedaba como texto del cuerpo de
+  Navidad y nunca se ejecutaba. Primera ejecucion OK (50Horas no existia); segunda fallaba con
+  Msg 2714 "There is already an object named 'CPOS_Promo_50HorasCaroni_II'".
+- Peor efecto ya en produccion: el Navidad desplegado BORRABA CPOS_Promo_50HorasCaroni_II cada vez que se
+  evaluaba la promo 280. pEvaluoPromociones tiene las dos ramas (279 -> 50HorasCaroni_II, 280 -> Navidad),
+  asi que la primera venta con 280 dejaba la 279 rota.
+- Fix aplicado en el script: GO agregado en la linea 353 (fin del cuerpo de Navidad) + comentario explicativo
+  en 355-364. Lotes correctos: 1-71, 72-153, 154-158 (DROP Navidad), 159-163 (SETs), 164-353 (CREATE Navidad),
+  355-367 (DROP 50Horas), 368-374 (SETs), 375-559 (CREATE 50Horas), 560-568 (DROP pEvaluo), 569-575 (SETs),
+  576-1135 (CREATE pEvaluo).
+- Verificacion en tempdb: lotes extraidos con nombres ZZ_*, ejecutados DOS veces -> EXITCODE=0 en ambas.
+  El cuerpo de ZZ_Navidad ya no contiene ningun DROP PROCEDURE. Cuerpo de 50Horas identico al del script
+  (solo 2 lineas en blanco de diferencia). Barrido de los 465 .sql de Desktop\Script: ningun otro archivo
+  tiene el patron CREATE PROCEDURE + DROP sin GO intermedio. tempdb limpio.
+- Estado verificado en BD085JR (2026-11-23):
+  * CPOS_Promo_NavidadCaroni_2026 = EXISTE, 190 lineas, LIMPIA (sin DROP PROCEDURE).
+  * CPOS_Promo_50HorasCaroni_II = EXISTE (sobrevivio; no se ha facturado con la 280).
+  * CPOS_Promo_50HorasCaroni = EXISTE. pEvaluoPromociones = EXISTE (28226 caracteres).
+  * Ninguno de los tres procedimientos esta contaminado.
+  * pEvaluoPromociones tiene las 2 ramas y los 2 filtros: 279 -> CPOS_Promo_50HorasCaroni_II, 280 -> Navidad.
+  * Promos: 279 "100 Horas de Descuento" 27/11/2026-30/11/2026; 280 "Navidad Caroni 2026" 01/12/2026-04/01/2027.
+    Hoy 23/11/2026: la 279 aun no arranca, no hay ventas afectadas.
+- El script ya se re-ejecuto en BD085JR con el GO corregido: el objeto Navidad quedo limpio. Tarea cerrada.
+- PENDIENTE (heredado de la seccion 15): el diff de credenciales Cashea sigue sin aplicarse al script
+  OJO_SOLO_PRODUCCION_ConfigCashea.sql (8 diferencias + fila espuria de la 143 + bug HostName/NroCaja).
+
+### 17. FrmClaveAutorizada: rotulo con el TipoCalculo de la clave (2026-11-23)
+- Requerimiento: mostrar en rojo, debajo de TxtClave, el TipoCalculo que la clave tiene en
+  TIPOSCLAVEAUTORIZADA para el codigo con el que se abrio el formulario.
+- Decisiones tomadas con el usuario:
+  1. Proyecto: CapaPresentacioCaroniPOS (CapaVisual_Login.csproj).
+  2. Texto: "Tipo de cálculo: <valor>" con el valor crudo de la columna.
+  3. Se consulta una sola vez, al abrir el formulario (Load).
+  4. Sin codigo -> se consulta "001" (el usuario lo pidio asi).
+  5. Codigo inexistente en la tabla -> se oculta el rotulo.
+  6. Rojo fijo en ambos temas (FormatoOsc y FormatoClar).
+- Archivos modificados:
+  - CapaDatos/CveAutorizado_Datos/D_ClaveAutorizada.cs: nuevo metodo ObtenerTipoCalculo(string).
+    Devuelve el TipoCalculo o null si el codigo no existe. Se agrego porque el metodo existente
+    BuscarTipoVentaClave hace dt.Rows[0]["Valor"] y lanza excepcion cuando no hay filas.
+    Usa SqlConnection en using (LeerCadena abre una conexion nueva en cada llamada).
+  - CapaPresentacioCaroniPOS/FrmClaveAutorizada.Designer.cs: nuevo Label LblTipoCalculo en
+    (192, 296), AutoSize, Century Gothic 9.75 Bold, ForeColor Red, Visible = false, TabIndex 121.
+    Ubicado debajo de TxtClave (268 + 20) y arriba de los botones (y = 339); no se traslapa.
+  - CapaPresentacioCaroniPOS/FrmClaveAutorizada.cs: MostrarTipoCalculo() llamado al final del Load.
+- Compilacion: MSBuild 2019 /t:Compile sobre CapaDatos.csproj y CapaVisual_Login.csproj: EXITCODE=0
+  en ambos. Los warnings son preexistentes (CS0219, CS0168, CS0169, CS0252, etc.).
+- Datos verificados en BD085JR: 001=ESPECIAL, 002=ANULAR, 003=ANULAR, 014=FACTURAR, 016=REVISAR.
+  La tabla ya tiene aplicado el mapeo del script Update_TIPOSCLAVEAUTORIZADA_TipoCalculo.sql.
+- INCONSISTENCIA DETECTADA (no resuelta): cuando el formulario se abre con CodigoTipo vacio, el
+  calculo de la clave usa la formula generica (_L_ClaveAutorizada.clave + idespecial), pero el
+  rotulo muestra el TipoCalculo de "001", que hoy es ESPECIAL. Si se quiere coherencia visual,
+  habria que mostrar "GENERICA" en ese caso o cambiar el calculo. Pendiente de decision del usuario.
+- Call sites revisados: los 22 usos en el proyecto pasan codigo por constructor. Los que pasan ""
+  son FrmAsistencia.cs:252 y FrmCargarOrden.cs:3233 -> mostraran el tipo de 001.
+
+### 18. Regla: sin SQL incrustado en C#. ObtenerTipoCalculo pasa a SP (2026-11-23)
+- Regla fijada por el usuario: la capa C# no lleva SQL seteado; toda consulta va por Stored Procedure.
+- SP creado: dbo.pGet_TipoCalculoClaveAutorizada
+  Script: C:\Users\jreina\Desktop\Script\pGet_TipoCalculoClaveAutorizada.sql
+  Firma: @CodigoTipo VARCHAR(3) -> SELECT TipoCalculo FROM dbo.TIPOSCLAVEAUTORIZADA WHERE CodigoTipo = @CodigoTipo
+  Sin filas si el codigo no existe. Idempotente (DROP guard + GO + CREATE).
+  Nombre elegido siguiendo la convencion de la misma clase (pGet_Usuarios_ClaveAutorizada).
+- D_ClaveAutorizada.ObtenerTipoCalculo reescrito: ahora hace CommandType.StoredProcedure sobre
+  pGet_TipoCalculoClaveAutorizada y ExecuteScalar. Se elimino el SELECT incrustado y el SqlDataAdapter.
+  Se agrego try/catch SqlException -> devuelve null: el rotulo es informativo y si el SP no esta
+  desplegado en una sucursal se oculta en lugar de bloquear la apertura del formulario.
+- Pruebas en tempdb (tabla TIPOSCLAVEAUTORIZADA simulada):
+  EXEC '001' -> ESPECIAL; EXEC '016' -> REVISAR; EXEC '999' -> sin filas. Instalacion repetida 2 veces
+  con EXITCODE=0. tempdb limpio (0 objetos restantes).
+- Compilacion: CapaDatos.csproj y CapaVisual_Login.csproj con /t:Compile -> EXITCODE=0. Sin errores.
+- La app se conecta como 'interconexion', que es db_owner: no hace falta GRANT EXECUTE.
+- PENDIENTE DE DESPLIEGUE: ejecutar el SP en cada base de sucursal ANTES de publicar el binario nuevo.
+  Sin el SP, el rotulo simplemente no aparece (el catch devuelve null), no rompe el formulario.
+- DEUDA TECNICA detectada en D_ClaveAutorizada.cs (SQL incrustado que viola la regla nueva):
+  * linea 112 BuscarUsuario: SELECT USER_HASH FROM TB_USUARIO ...
+  * linea 129 BuscarEmpleadosClave: SELECT CodigoEmpleado FROM TIPOSCLAVEAUTORIZADA ...
+  * linea 169 BuscarTipoVentaClave: SELECT TipoCalculo FROM TIPOSCLAVEAUTORIZADA ...
+  Pendiente de convertir a SP si el usuario lo autoriza.
