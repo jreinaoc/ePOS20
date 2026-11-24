@@ -36,6 +36,7 @@ namespace CapaVisual_Login
             this.BtnGenerar = new System.Windows.Forms.Button();
             this.LblClave = new System.Windows.Forms.Label();
             this.TxtClave = new System.Windows.Forms.TextBox();
+            this.LblTipoCalculo = new System.Windows.Forms.Label();
             this.BtnCancelar = new System.Windows.Forms.Button();
             this.BtnGuardar = new System.Windows.Forms.Button();
             this.LblClaveAleatoria = new System.Windows.Forms.Label();
@@ -132,6 +133,17 @@ namespace CapaVisual_Login
             this.TxtClave.TabIndex = 6;
             this.TxtClave.KeyPress += new System.Windows.Forms.KeyPressEventHandler(this.TxtClave_KeyPress);
             // 
+            // LblTipoCalculo
+            // 
+            this.LblTipoCalculo.AutoSize = true;
+            this.LblTipoCalculo.Font = new System.Drawing.Font("Century Gothic", 9.75F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.LblTipoCalculo.ForeColor = System.Drawing.Color.Red;
+            this.LblTipoCalculo.Location = new System.Drawing.Point(474, 215);
+            this.LblTipoCalculo.Name = "LblTipoCalculo";
+            this.LblTipoCalculo.Size = new System.Drawing.Size(0, 16);
+            this.LblTipoCalculo.TabIndex = 121;
+            this.LblTipoCalculo.Visible = false;
+            // 
             // BtnCancelar
             // 
             this.BtnCancelar.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(221)))), ((int)(((byte)(38)))), ((int)(((byte)(56)))));
@@ -221,6 +233,7 @@ namespace CapaVisual_Login
             this.BackColor = System.Drawing.Color.White;
             this.ClientSize = new System.Drawing.Size(613, 409);
             this.Controls.Add(this.TxtClave);
+            this.Controls.Add(this.LblTipoCalculo);
             this.Controls.Add(this.label36);
             this.Controls.Add(this.panel8);
             this.Controls.Add(this.panel7);
@@ -261,6 +274,7 @@ namespace CapaVisual_Login
         private System.Windows.Forms.Panel panel6;
         private System.Windows.Forms.Panel panel7;
         private System.Windows.Forms.Panel panel8;
+        private System.Windows.Forms.Label LblTipoCalculo;
         private System.Windows.Forms.Label label36;
     }
 }

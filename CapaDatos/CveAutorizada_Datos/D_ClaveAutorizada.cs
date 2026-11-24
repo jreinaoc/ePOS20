@@ -177,6 +177,36 @@ namespace CapaDatos.CveAutorizada_Datos
 
         }
 
+        /// <summary>
+        /// Devuelve el TipoCalculo configurado en TIPOSCLAVEAUTORIZADA para el codigo indicado,
+        /// o null si el codigo no existe. Consume el SP pGet_TipoCalculoClaveAutorizada:
+        /// la capa C# no lleva SQL incrustado.
+        /// </summary>
+        public string ObtenerTipoCalculo(string codigo)
+        {
+            if (string.IsNullOrWhiteSpace(codigo))
+                return null;
+
+            try
+            {
+                using (SqlConnection conexion = cn.LeerCadena())
+                using (SqlCommand cmd = new SqlCommand("pGet_TipoCalculoClaveAutorizada", conexion))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.AddWithValue("@CodigoTipo", codigo.Trim());
+
+                    object valor = cmd.ExecuteScalar();
+                    return valor == null || valor == DBNull.Value ? null : valor.ToString();
+                }
+            }
+            catch (SqlException)
+            {
+                // El rotulo es informativo: si el SP no esta desplegado en esta sucursal,
+                // se oculta el rotulo en lugar de bloquear la apertura del formulario.
+                return null;
+            }
+        }
+
         public string BuscarNuevasClave(string TipoVenta, int IdEspecial, int Secuencia, SqlCommand command = null)
         {
             if (command == null)

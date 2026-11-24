@@ -148,6 +148,7 @@ namespace CapaVisual_Login
             Limpiar();
             CargarDatosComboBox(CodigoTipo);
             AplicarFormatoVisual();
+            MostrarTipoCalculo();
         }
 
         private void CargarDatosComboBox(string codigoTipo)
@@ -223,6 +224,30 @@ namespace CapaVisual_Login
             {
                 FormatoClar();
             }
+        }
+
+        /// <summary>
+        /// Muestra bajo el campo Clave el TipoCalculo que TIPOSCLAVEAUTORIZADA tiene
+        /// para el codigo que abrio el formulario. Si no llega codigo se consulta "001"
+        /// (Venta Directa), que es el flujo por defecto. Si el codigo no existe en la
+        /// tabla, el rotulo se oculta.
+        /// </summary>
+        private void MostrarTipoCalculo()
+        {
+            string codigo = string.IsNullOrWhiteSpace(CodigoTipo) ? "001" : CodigoTipo.Trim();
+
+            string tipoCalculo = _D_ClaveAutorizada.ObtenerTipoCalculo(codigo);
+
+            if (string.IsNullOrEmpty(tipoCalculo))
+            {
+                LblTipoCalculo.Text = string.Empty;
+                LblTipoCalculo.Visible = false;
+                return;
+            }
+
+            LblTipoCalculo.Text = tipoCalculo;
+            LblTipoCalculo.ForeColor = Color.Red;
+            LblTipoCalculo.Visible = true;
         }
 
         private void BtnCancelar_Click(object sender, EventArgs e)
