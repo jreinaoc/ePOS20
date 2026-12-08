@@ -2955,9 +2955,73 @@ namespace CapaLogica.CargarOrdenes
              };
         }
 
+        /// <summary>
+        /// Devuelve al precio de lista las filas que marco una promocion.
+        ///
+        /// El grid guarda el precio descontado en ART_PVP y el original en PrecioViejo.
+        /// Cuando la promocion deja de aplicar (se quito o se cambio la montura) esas
+        /// filas conservaban el descuento anterior, porque el unico punto que evalua la
+        /// promocion es el alta de una fila. Este metodo limpia ese estado antes de
+        /// volver a evaluar.
+        ///
+        /// Solo toca filas cuyo CodPromo coincide con la promocion indicada (o cualquiera
+        /// si codPromo viene vacio), de modo que no afecta primas, AR, coloraciones ni
+        /// precios abiertos.
+        /// </summary>
+        public void RevertirPromocionesEnGrid(DataGridView grid, string codPromo)
+        {
+            if (grid == null) return;
+            if (!grid.Columns.Contains("CodPromo")) return;
+            if (!grid.Columns.Contains("ART_PVP")) return;
+            if (!grid.Columns.Contains("PrecioViejo")) return;
+            if (!grid.Columns.Contains("Total")) return;
+            if (!grid.Columns.Contains("ART_EXIST")) return;
+            if (!grid.Columns.Contains("TienePromo")) return;
+            if (!grid.Columns.Contains("PromoEvaluada")) return;
+
+            foreach (DataGridViewRow row in grid.Rows)
+            {
+                if (row.IsNewRow) continue;
+                if (row.Cells["CodArticulo"].Value == null) continue;
+
+                string promoFila = (row.Cells["CodPromo"].Value == null || row.Cells["CodPromo"].Value == DBNull.Value)
+                    ? string.Empty
+                    : row.Cells["CodPromo"].Value.ToString();
+
+                if (promoFila.Length == 0) continue;
+                if (!string.IsNullOrEmpty(codPromo) && promoFila != codPromo) continue;
+
+                object precioViejo = row.Cells["PrecioViejo"].Value;
+                if (precioViejo != null && precioViejo != DBNull.Value)
+                {
+                    decimal precio = Convert.ToDecimal(precioViejo);
+
+                    // Solo se restaura si hay un precio original valido: evita poner en 0
+                    // articulos que nacieron sin precio (hijos de promocion, etc.).
+                    if (precio > 0)
+                    {
+                        row.Cells["ART_PVP"].Value = precio;
+
+                        object cantidad = row.Cells["ART_EXIST"].Value;
+                        if (cantidad != null && cantidad != DBNull.Value)
+                            row.Cells["Total"].Value = precio * Convert.ToDecimal(cantidad);
+                    }
+                }
+
+                row.Cells["TienePromo"].Value = "No";
+                row.Cells["CodPromo"].Value = "";
+                row.Cells["PromoEvaluada"].Value = "No";
+            }
+        }
+
         public bool EjecutarPromociones(List<TB_ARTICULO> listaArticulos,DataGridView DgvArticulo, string TipoExamen, string Cod_DetVta, string CodPromo, bool MonturaPropia, bool CristalPropio, string Nacionalidad = "", string Cedula = "")
         {
             stringBuilder.Clear();
+
+            // Antes de evaluar, devolver el grid al estado de lista. Asi, si la promocion
+            // ya no aplica (se cambio o se quito la montura), no queda el descuento viejo.
+            RevertirPromocionesEnGrid(DgvArticulo, CodPromo);
+
             try 
             { 
 

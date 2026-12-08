@@ -515,22 +515,34 @@ namespace CapaDatos.CierreCaja_Datos
                     cmd = command;
                 }
                 cmd.Parameters.Clear();
-                cmd.CommandText = @"INSERT INTO TB_ASISTENCIA
-                                    (COD_USR, COD_SUCURSAL, COD_EMPLEADO, FECHA, ASIS_DIA, HORAENTRADAT1, ASIS_Fec_Crea, USER_Crea)
-                                    VALUES (@CodUsr, @Sucursal, @Carnet, @Fecha, @AsisDia, @Hora, @FecCrea, @UserCrea)";
-                cmd.CommandType = CommandType.Text;
+
+                // El INSERT vive ahora en el SP (Scripts\SP_CPOS_InsertarAsistenciaManual.sql).
+                // @CodUsr es el usuario logueado en la caja (sesion), NO el del empleado
+                // que marca: el SP resuelve el COD_USR real por COD_EMPLEADO en TB_USUARIO.
+                cmd.CommandText = "SP_CPOS_InsertarAsistenciaManual";
+                cmd.CommandType = CommandType.StoredProcedure;
                 cmd.Parameters.AddWithValue("@CodUsr", codUsr);
                 cmd.Parameters.AddWithValue("@Sucursal", sucursal);
                 cmd.Parameters.AddWithValue("@Carnet", carnet);
                 cmd.Parameters.AddWithValue("@Fecha", fecha);
                 cmd.Parameters.AddWithValue("@AsisDia", asisDia);
-                cmd.Parameters.AddWithValue("@Hora", horaEntrada);
-                cmd.Parameters.AddWithValue("@FecCrea", DateTime.Today);
+                cmd.Parameters.AddWithValue("@HoraEntrada", horaEntrada);
                 cmd.Parameters.AddWithValue("@UserCrea", usuarioCrea);
+                cmd.Parameters.AddWithValue("@FecCrea", DateTime.Today);
 
-                int rows = cmd.ExecuteNonQuery();
+                // El SP usa SET NOCOUNT ON, asi que ExecuteNonQuery devuelve -1.
+                // Las filas afectadas llegan por el parametro de salida @Filas.
+                SqlParameter pFilas = cmd.Parameters.Add("@Filas", SqlDbType.Int);
+                pFilas.Direction = ParameterDirection.Output;
+
+                cmd.ExecuteNonQuery();
+
+                int filas = 0;
+                if (pFilas.Value != null && pFilas.Value != DBNull.Value)
+                    filas = Convert.ToInt32(pFilas.Value);
+
                 cmd.Parameters.Clear();
-                return rows > 0;
+                return filas > 0;
             }
             catch (Exception ex)
             {
@@ -544,7 +556,7 @@ namespace CapaDatos.CierreCaja_Datos
             }
         }
 
-        public bool ActualizarHoraAsistencia(string columna, string hora, string sucursal, string codUsr,
+        public bool ActualizarHoraAsistencia(string columna, string hora, string sucursal,
             string carnet, string fecha, string usuarioMod, SqlCommand command = null)
         {
             SqlConnection connection = null;
@@ -565,16 +577,19 @@ namespace CapaDatos.CierreCaja_Datos
                     cmd = command;
                 }
                 cmd.Parameters.Clear();
+                // El marcaje se identifica por sucursal + carnet + fecha. No se filtra
+                // por COD_USR: el de la fila es el del empleado (lo resuelve el SP de
+                // insercion desde TB_USUARIO), no el del usuario logueado en la caja.
                 cmd.CommandText = $@"UPDATE TB_ASISTENCIA
                                      SET {columna} = @Hora, ASIS_Fec_Mod = @FecMod, USER_Mod = @UserMod
-                                     WHERE COD_SUCURSAL = @Sucursal AND COD_USR = @CodUsr
-                                       AND FECHA = @Fecha AND COD_EMPLEADO = @Carnet";
+                                     WHERE COD_SUCURSAL = @Sucursal
+                                       AND COD_EMPLEADO = @Carnet
+                                       AND FECHA = @Fecha";
                 cmd.CommandType = CommandType.Text;
                 cmd.Parameters.AddWithValue("@Hora", hora);
                 cmd.Parameters.AddWithValue("@FecMod", DateTime.Today);
                 cmd.Parameters.AddWithValue("@UserMod", usuarioMod);
                 cmd.Parameters.AddWithValue("@Sucursal", sucursal);
-                cmd.Parameters.AddWithValue("@CodUsr", codUsr);
                 cmd.Parameters.AddWithValue("@Fecha", fecha);
                 cmd.Parameters.AddWithValue("@Carnet", carnet);
 

@@ -689,10 +689,10 @@ namespace CapaLogica.CierreCaja_Logica
             return _D_CierreCaja.InsertarAsistenciaManual(codUsr, sucursal, carnet, fecha, asisDia, horaEntrada, usuarioCrea);
         }
 
-        public bool ActualizarHoraAsistencia(string columna, string hora, string sucursal, string codUsr,
+        public bool ActualizarHoraAsistencia(string columna, string hora, string sucursal,
             string carnet, string fecha, string usuarioMod)
         {
-            return _D_CierreCaja.ActualizarHoraAsistencia(columna, hora, sucursal, codUsr, carnet, fecha, usuarioMod);
+            return _D_CierreCaja.ActualizarHoraAsistencia(columna, hora, sucursal, carnet, fecha, usuarioMod);
         }
 
         public string VerificarUltimaSalida(string codUsr)
@@ -749,7 +749,7 @@ namespace CapaLogica.CierreCaja_Logica
                 }
 
 
-                if ((TB_USUARIO.Id_Rol.Trim() != "000" && TB_USUARIO.Id_Rol.Trim() != "017")) // And GlbBloqUsuarioSistemas = True)
+                if ((TB_USUARIO.Id_Rol.Trim() != "000" && TB_USUARIO.Id_Rol.Trim() != "017" && TB_USUARIO.Id_Rol.Trim() != "008")) // And GlbBloqUsuarioSistemas = True)
                 {
                     if (TB_USUARIO.Id_Rol.Trim() == "013")
                     {

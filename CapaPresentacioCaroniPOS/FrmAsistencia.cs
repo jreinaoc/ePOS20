@@ -193,13 +193,13 @@ namespace CapaVisual_Login
                 if (!TieneValor(fila["HORASALIDAT1"]))
                 {
                     marcado = _L_CierreCaja.ActualizarHoraAsistencia(
-                        "HORASALIDAT1", _L_CierreCaja.HoraActual(), sucursal, codUsrSesion, carnet, fecha, codUsrSesion);
+                        "HORASALIDAT1", _L_CierreCaja.HoraActual(), sucursal, carnet, fecha, codUsrSesion);
                     codAccionAuditoria = "006";
                 }
                 else if (!TieneValor(fila["HORAENTRADAT2"]))
                 {
                     marcado = _L_CierreCaja.ActualizarHoraAsistencia(
-                        "HORAENTRADAT2", _L_CierreCaja.HoraActual(), sucursal, codUsrSesion, carnet, fecha, codUsrSesion);
+                        "HORAENTRADAT2", _L_CierreCaja.HoraActual(), sucursal, carnet, fecha, codUsrSesion);
                     codAccionAuditoria = "005";
                 }
                 else if (!TieneValor(fila["HORASALIDAT2"]))
@@ -212,7 +212,7 @@ namespace CapaVisual_Login
                         return;
 
                     marcado = _L_CierreCaja.ActualizarHoraAsistencia(
-                        "HORASALIDAT2", _L_CierreCaja.HoraActual(), sucursal, codUsrSesion, carnet, fecha, codUsrSesion);
+                        "HORASALIDAT2", _L_CierreCaja.HoraActual(), sucursal, carnet, fecha, codUsrSesion);
                     codAccionAuditoria = "006";
                 }
                 else

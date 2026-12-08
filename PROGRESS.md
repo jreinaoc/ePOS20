@@ -1,20 +1,20 @@
-# PROGRESS - CaroniPOS / CapaVisual_Login
+﻿# PROGRESS - CaroniPOS / CapaVisual_Login
 
 ## Estado actual (04/11/2026)
 
 ### 1. Regla de negocio Promo 259 (Seguros Mercantil)
 - Archivo: `CapaPresentacioCaroniPOS\FrmFactutaracion.cs` (rama `OrSer_Status == "004"`).
-- Se agregó bloqueo: si la orden tiene promo 259, `Orser_Total_Mon > 300` y el abono cubre el saldo completo, NO se permite facturar.
+- Se agregÃ³ bloqueo: si la orden tiene promo 259, `Orser_Total_Mon > 300` y el abono cubre el saldo completo, NO se permite facturar.
 - Mensaje: "No se puede emitir la factura de esta orden sin un abono previo".
-- La venta directa (001) no se modificó. El estado 005 (Abonada) sigue permitiendo facturar.
+- La venta directa (001) no se modificÃ³. El estado 005 (Abonada) sigue permitiendo facturar.
 - COMPILADO OK.
 
 ### 2. Script SQL rutas TB_PARAMETRO
 - Archivo: `C:\Users\jreina\Desktop\Script\Script_Reemplazo_Unidad_Rutas_TB_PARAMETRO.sql`
 - Tabla real: `dbo.TB_PARAMETRO`. Reemplazo de `P:` por `C:` en 16 rutas. `InicioRutaLect` ya estaba en C:.
-- Script idempotente con transacción.
+- Script idempotente con transacciÃ³n.
 
-### 3. Corrección de compilación (CapaVisual_Login.csproj)
+### 3. CorrecciÃ³n de compilaciÃ³n (CapaVisual_Login.csproj)
 Errores resueltos en cadena:
 1. DLLs faltantes copiadas a `bin\Debug`:
    - `BibliotecaAppEnvioEmail.dll`
@@ -23,25 +23,25 @@ Errores resueltos en cadena:
    - `classUtilities.dll`
    - `EnvioPagoMovil.dll`
    - `DevComponents.DotNetBar2.dll`
-2. MSB3103 en `Properties\Resources.resx`: recursos Bitmap referenciaban `.ico` inválidos.
+2. MSB3103 en `Properties\Resources.resx`: recursos Bitmap referenciaban `.ico` invÃ¡lidos.
    - Se generaron placeholders PNG en `bin\Debug`: `Izquierda.png`, `Arriba.png`, `Derecha.png`, `Abajo.png`, `Codigo QR Claro.png`, `Cashea_QR.png`, `Logo_Cashea.png`, `Codigo QR.png`.
-   - Se copiaron ICO válidos para `relojArena.ico` y `relojArena (1).ico`.
+   - Se copiaron ICO vÃ¡lidos para `relojArena.ico` y `relojArena (1).ico`.
    - Se actualizaron las rutas en `Resources.resx`.
-   - **Nota:** los PNG son placeholders (copias de `quorum_ok.png` / `quorum_search.png` / `quorum_consulta.png`). Reemplazar por los originales cuando estén disponibles.
-3. Compilación final: **EXITCODE=0**, `ePOS.exe` regenerado (04/11/2026 11:44).
+   - **Nota:** los PNG son placeholders (copias de `quorum_ok.png` / `quorum_search.png` / `quorum_consulta.png`). Reemplazar por los originales cuando estÃ©n disponibles.
+3. CompilaciÃ³n final: **EXITCODE=0**, `ePOS.exe` regenerado (04/11/2026 11:44).
 
 ### Pendientes / Observaciones
-- Warning `MSB3284` (type library 648a5603... no registrada) en `CapaLogica.csproj` — no bloquea.
-- Warnings `rsOverlappingReportItems` en reportes RDLC — no bloquean.
+- Warning `MSB3284` (type library 648a5603... no registrada) en `CapaLogica.csproj` â€” no bloquea.
+- Warnings `rsOverlappingReportItems` en reportes RDLC â€” no bloquean.
 - Los archivos `relojArena.ico`, `Cashea_QR.jpg`, `Logo_Cashea.png`, `Codigo QR.ico` originales no se encontraron en `C:\Desarrollo2022` ni `C:\ProyectosNet1`; se usaron placeholders.
 
-### 4. Diseñador de formularios no carga ("form dañado")
-- Síntoma: Visual Studio abre el formulario pero no muestra la vista de diseño; la Lista de Errores muestra excepciones.
-- Causa detectada: el `HintPath` de `DevComponents.DotNetBar2.dll` en `CapaVisual_Login.csproj` apuntaba a `C:\Program Files (x86)\DotNetBar for Windows Forms\DevComponents.DotNetBar2.dll`, ruta que **no existe** en la máquina.
-- El build compilaba porque MSBuild encontraba el DLL en `bin\Debug`; el diseñador usa el `HintPath` y fallaba.
-- Corrección: se cambió el `HintPath` a `..\..\AppUtilitarios\Librerias\DevComponents.DotNetBar2.dll`.
+### 4. DiseÃ±ador de formularios no carga ("form daÃ±ado")
+- SÃ­ntoma: Visual Studio abre el formulario pero no muestra la vista de diseÃ±o; la Lista de Errores muestra excepciones.
+- Causa detectada: el `HintPath` de `DevComponents.DotNetBar2.dll` en `CapaVisual_Login.csproj` apuntaba a `C:\Program Files (x86)\DotNetBar for Windows Forms\DevComponents.DotNetBar2.dll`, ruta que **no existe** en la mÃ¡quina.
+- El build compilaba porque MSBuild encontraba el DLL en `bin\Debug`; el diseÃ±ador usa el `HintPath` y fallaba.
+- CorrecciÃ³n: se cambiÃ³ el `HintPath` a `..\..\AppUtilitarios\Librerias\DevComponents.DotNetBar2.dll`.
 - Recompilado: **EXITCODE=0**.
-- **Pendiente:** recargar el proyecto/cerrar y abrir Visual Studio para que el diseñador tome la nueva ruta y verificar si carga. Si sigue fallando, se requiere el texto exacto del error de la Lista de Errores.
+- **Pendiente:** recargar el proyecto/cerrar y abrir Visual Studio para que el diseÃ±ador tome la nueva ruta y verificar si carga. Si sigue fallando, se requiere el texto exacto del error de la Lista de Errores.
 
 ### 5. Promociones aplicadas a varias monturas/lentes de sol (solo venta directa)
 - Archivo app: `CapaLogica\CargarOrdenes\L_Articulo.cs`.
@@ -49,7 +49,7 @@ Errores resueltos en cadena:
 - `AplicarPromocionesEnGrid` (L3251):
   - Politica L3279-3291: el descuento a TODAS las lineas M/L aplica UNICAMENTE a venta directa (`glbTipoTrabajo == "001"`).
   - Contrato explicito: columna `DCTO_ML_TODAS_LINEAS` devuelta por el SP (L3296-3303).
-  - Deduccion automatica: si no hay contrato y `PORCDCTO > 0`, se generaliza cuando `PRECIOMONT_DESC` coincide con aplicar el porcentaje a `PRECIOMONT` (tolerancia 0.02) — L3311-3324.
+  - Deduccion automatica: si no hay contrato y `PORCDCTO > 0`, se generaliza cuando `PRECIOMONT_DESC` coincide con aplicar el porcentaje a `PRECIOMONT` (tolerancia 0.02) â€” L3311-3324.
   - Aplicacion: primera linea M/L siempre; lineas adicionales solo si `aplicaDctoMLTodasLineas` (L3391-3428).
 - Trabajo reservado: queda excluido porque `esVentaDirecta` exige `"001"`; el tipo "08" no activa el descuento a todas las lineas. Ademas, el script SQL `C:\Users\jreina\Desktop\Script\Actualizacion_Promos_Alianza_CodDetVta.sql` devuelve `MOTIVO_NO_APLICA='ES_RESERVADO'` para `@COD_DETVTA='08'` en las promos 271/272/273.
 - **Nota:** `DCTO_ML_TODAS_LINEAS` no aparece en ningun SP guardado en `Desktop\Script`; el camino activo hoy es la deduccion automatica. `AppUtilitarios\CapaLogica\CargarOrdenes\L_Articulo.cs` NO tiene esta logica (solo `CaroniPOS_Desarrollo`).
@@ -328,7 +328,7 @@ Correcciones respecto a la version anterior:
   TIPOSCLAVEAUTORIZADA para el codigo con el que se abrio el formulario.
 - Decisiones tomadas con el usuario:
   1. Proyecto: CapaPresentacioCaroniPOS (CapaVisual_Login.csproj).
-  2. Texto: "Tipo de cálculo: <valor>" con el valor crudo de la columna.
+  2. Texto: "Tipo de cÃ¡lculo: <valor>" con el valor crudo de la columna.
   3. Se consulta una sola vez, al abrir el formulario (Load).
   4. Sin codigo -> se consulta "001" (el usuario lo pidio asi).
   5. Codigo inexistente en la tabla -> se oculta el rotulo.
@@ -377,3 +377,225 @@ Correcciones respecto a la version anterior:
   * linea 169 BuscarTipoVentaClave: SELECT TipoCalculo FROM TIPOSCLAVEAUTORIZADA ...
   Pendiente de convertir a SP si el usuario lo autoriza.
 
+
+### 19. Script Usuarios Auditores ePOS (2026-11-25)
+- Requerimiento: SIS_23112026_24_FICHA Script_Usuarios_Auditores_ePOS.docx
+- Script generado: C:\Users\jreina\Desktop\Script\Script_Usuarios_Auditores_ePOS.sql
+- Usuarios: Patricia Rondon (06155, clave Auditoria*26) y Antonio Romero (07387, clave Caroni*2026), cargo AUDITOR, rol 008.
+- Hash: SHA1 UTF-16LE -> base64 (HASHBYTES + XML base64). Verificado contra el algoritmo de la app.
+- Estado en BD: 18 bases con TB_USUARIO. Patricia existe en 13 (UPDATE), falta en 5. Antonio no existe en ninguna.
+- Pendiente: NO ejecutado. El usuario pidio solo el script.
+
+### 20. Calendario de Adviento 2026 - Promos 281 a 288 (2026-11-30)
+- Requerimiento: C:\Users\jreina\Downloads\Bases de la promo Navidad 2026.doc
+- Script: C:\Users\jreina\Desktop\Script\Promo_CalendarioAdviento_2026_281_288.sql (988 lineas, 51.7 KB)
+- 8 promos, una por dia: 281 (17/12 Rouge/Glam 50% pieza), 282 (18/12 Alfa/Metro 50% pieza),
+  283 (19/12 Rodenstock 30% cristal), 284 (20/12 RLX 30% cristal), 285 (21/12 AR gratis),
+  286 (22/12 lente de sol 30% pieza), 287 (23/12 cristales 50%), 288 (24/12 50 Horas 12:00-20:00).
+- Un solo SP generico: CPOS_Promo_CalendarioAdviento_2026 con 10 parametros (@CODPROMO al final).
+  El dispatcher pEvaluoPromociones tiene 8 ramas nuevas que le pasan '281'..'288'.
+- Las listas de cristales van DENTRO del SP como variables NVARCHAR(MAX) (@C283, @C284, @C287),
+  validadas con CHARINDEX. NO se crea tabla (pedido del usuario). Del Excel
+  "Cristales - Modificados - Navidad.xlsx": 283=163 codigos, 284=276, 287=333 (distinct).
+- 301/302: vigencia muerta (01/04/2026) igual que 279/280.
+- Decisiones del usuario: 8 promos, marcas por lista del Excel, 288 replicada en SP propio,
+  Outlet AR..NR completo, AR gratis con precio 0, 301/302 muertas.
+- El Excel decia 10% para RLX/Rodenstock pero el documento pide 30%: se uso 30%.
+- No ejecutado en ninguna BD (pedido explicito del usuario).
+- Pendiente: decidir si la 280 (Navidad, 01/12-04/01) debe seguir apareciendo los dias 17-24
+  junto a estas promos. La exclusividad "no doble descuento" la resuelve la app.
+
+### 21. Promo 280 seguia vigente despues de su hora (2026-12-01)
+- Sintoma: promo 280 con Prom_FECFIN = 2026-12-01 11:30 seguia apareciendo en ePOS a las 11:44.
+- Causa: SP_CPOS_ObtenerPromoVigente filtraba con CAST(... AS DATE), descartando la hora:
+    WHERE CAST(GETDATE() AS DATE) BETWEEN CAST(Prom_FECINI AS DATE) AND CAST(Prom_FECFIN AS DATE)
+  Verificado en BD068JR: a las 11:43 el predicado viejo daba SI y el nuevo NO.
+- Fix: comparar contra el DATETIME completo, con dos excepciones para no romper las promos
+  cargadas "hasta el dia X":
+    FECFIN 00:00 -> final de ese dia (23:59:59)   [+86399 s]
+    FECFIN 23:59 -> final de ese dia (23:59:59)   [+59 s]
+    resto        -> la hora exacta
+- Script: C:\Users\jreina\Desktop\Script\SP_CPOS_ObtenerPromoVigente_RespetarHora.sql
+  Recorre todas las bases BD% y hace ALTER del SP solo si existe. No toca datos.
+- Validado: BD068JR 280 -> NO despues de 11:30; BD081EJ 280 (hasta 2027-01-04 23:59) -> SI.
+- OJO: la lista de promociones se carga al abrir el panel; hay que refrescar/reabrir para ver el cambio.
+- Dato aparte: en BD085JR la promo 280 tiene fechas de 2025-12-01 (ano equivocado).
+- 2026-12-01 11:56: el fix esta aplicado en las 19 bases de sucursal (verificado con sys.sql_modules
+  por base; BDEPOS no tiene el SP). La promo 280 dejo de devolverse a las 11:52:55 hora del servidor.
+- ACLARACION del "aun la veo": el reloj del SQL Server va ~206 segundos ATRAS del PC (PC 11:56:59,
+  SQL 11:53:34). La promo vencia a las 11:52 hora del SERVIDOR, o sea ~11:55:26 en el reloj del PC.
+  No era un problema del SP. Recomendado sincronizar el reloj del servidor (w32time/NTP): ahora
+  las promos dependen de la hora exacta y un desfase de minutos afecta a todas.
+
+### 22. Promo 283: descuento residual al cambiar la montura (2026-12-02)
+- Sintoma: cristal Rodenstock + montura en rango aplicaba 30%. Al quitar la montura y poner
+  otra fuera de rango, el cristal conservaba el 30%.
+- Causa: la promo solo se evalua en Dgv_Tap3_Articulo_RowsAdded (FrmCargarOrden 2757 -> 2883).
+  RowsRemoved (2910) y el boton Eliminar (1999) no reevaluaban, y AplicarPromocionesEnGrid solo
+  escribe precios con descuento: nunca restaura el de lista. Si el SP responde NO APLICA, el flujo
+  ni entra a AplicarPromocionesEnGrid (L_Articulo 3166).
+- Se descarto resolverlo solo por SP: el estado (precio descontado) vive en el grid y un SP
+  "siempre APLICA con precios de lista" marcaria las lineas con CodPromo y alteraria ValidarAplica.
+- Fix aplicado (CaroniPOS_Desarrollo):
+  1. L_Articulo: nuevo RevertirPromocionesEnGrid(grid, codPromo). Recorre solo filas con CodPromo
+     de la promo activa, restaura ART_PVP desde PrecioViejo (si > 0), recalcula Total y limpia
+     TienePromo/CodPromo/PromoEvaluada.
+  2. L_Articulo.EjecutarPromociones: llama a RevertirPromocionesEnGrid antes de invocar el SP.
+  3. FrmCargarOrden.Dgv_Tap3_Articulo_RowsRemoved: si Codigo_Promocion no esta vacio, el grid tiene
+     filas y el combo tiene valor, vuelve a llamar EjecutarPromociones (sin mostrar mensajes).
+- Compilacion: CapaLogica.csproj y CapaVisual_Login.csproj /t:Compile -> EXITCODE=0.
+- No se toco ningun SP ni tabla.
+- PENDIENTE: AppUtilitarios tiene la misma estructura (L_Articulo 2983 / FrmPresupuesto 2335) y el
+  mismo hueco; no se modifico.
+- Pruebas sugeridas: 283 (cristal+montura en rango, quitar montura, agregar fuera de rango),
+  281 (pieza), 288 (50 horas) y una venta con prima A000004.
+
+### 23. Mismo fix de promo 283 en AppUtilitarios (2026-12-02)
+- AppUtilitarios\CapaLogica\CargarOrdenes\L_Articulo.cs:
+  * nuevo RevertirPromocionesEnGrid(grid, codPromo) (mismo codigo que en CaroniPOS).
+  * EjecutarPromociones lo llama antes de invocar el SP.
+- AppUtilitarios\CapaVisual_Login\FrmPresupuesto.cs:
+  * Dgv_Tap3_Articulo_RowsRemoved ahora llama EvaluarPromocionActual(false) antes de
+    ActualizarTotales. Ese metodo ya valida promo seleccionada, combo y filas, y con
+    mostrarMensajes=false no muestra el mensaje al cajero.
+- FrmCargarOrden de AppUtilitarios tiene la llamada a EjecutarPromociones comentada, no aplica
+  promociones; no se toco.
+- Verificado que AgregarFila pasa "precio" tambien en la posicion de PrecioViejo (Rows.Add linea 336),
+  por lo que el revert restaura el precio de lista.
+- Compilacion: AppUtilitarios CapaLogica.csproj y CapaVisual_Login.csproj (/t:Compile,
+  /p:SolutionDir=C:\Desarrollo2022\AppUtilitarios\) -> EXITCODE=0.
+
+### 24. Toma de Inventario: hoja "ConteoResumido" en el Excel exportado (2026-12-02)
+- Requerimiento: en AppUtilitarios, Inventario - Toma de Inventario, boton Excel, agregar una hoja
+  nueva "ConteoResumido" con SKU, Inventario Inicial, Cantidad Fisica y Diferencia, agrupando por
+  articulo (un SKU aparece en varias ubicaciones).
+- Archivo: AppUtilitarios\CapaVisual_Login\FrmTomaInventario.cs, metodo ExportarGridExcel (EPPlus 8.5.3).
+- Reglas acordadas con el usuario:
+  * Inventario Inicial = MAX de las filas del SKU (el valor se repite por ubicacion; no se suma).
+  * Cantidad Fisica    = suma de todas las ubicaciones.
+  * Diferencia         = Cantidad Fisica - Inventario Inicial.
+  * Incluye todos los SKU del grid (tambien los que no se contaron).
+  * Lleva fila TOTALES al final (suma de las 3 columnas).
+  * Valores como texto, igual que la hoja Inventario.
+  * El archivo queda abierto en la hoja "Inventario" (Workbook.View.ActiveTab = 0).
+- Orden de la hoja nueva: SKU ascendente (OrdinalIgnoreCase).
+- Nuevo helper LeerDecimalTomaInv(object) con el mismo parseo que usa la hoja Inventario.
+- Ejemplo verificado con TomaInventario.xlsx: L072963 (4 filas, inicial 1, fisica 1 cada una)
+  -> 1 / 4 / 3.
+- Compilacion: AppUtilitarios CapaVisual_Login.csproj /t:Compile -> EXITCODE=0.
+
+### 25. Toma de Inventario: columnas de comprobacion en "ConteoResumido" (2026-12-02)
+- Requerimiento: el Excel se entrega a un usuario que puede editarlo; se necesita saber si un
+  registro fue modificado y que se modifico.
+- Implementado en AppUtilitarios\CapaVisual_Login\FrmTomaInventario.cs (ExportarGridExcel):
+  * Columnas visibles: SKU | Inventario Inicial | Cantidad Fisica | Diferencia | Estado | Que cambio
+  * Columnas ocultas G y H: "Orig. Inv. Inicial" y "Orig. Cant. Fisica" (valores al generar).
+  * Diferencia pasa a formula: IFERROR(VALUE(C)-VALUE(B),"")
+  * Estado: IF(AND(IFERROR(VALUE(B),-999999999)=IFERROR(VALUE(G),-999999999),
+                   IFERROR(VALUE(C),-999999999)=IFERROR(VALUE(H),-999999999)),"Sin cambios","MODIFICADO")
+    Se compara como numero para no marcar cambios falsos cuando escriben 4 en vez de "4".
+  * Que cambio: concatena "Inicial <orig> -> <nuevo>" y "Fisica <orig> -> <nuevo>".
+  * package.Workbook.Calculate() para dejar las formulas ya calculadas al guardar.
+- Decisiones del usuario: todo el resumen editable, sin proteccion de hoja, Diferencia con formula,
+  sin color de resaltado, control solo en ConteoResumido.
+- Pendiente conocido: la fila TOTALES sigue siendo un snapshot (no se recalcula si editan).
+- Compilacion: AppUtilitarios CapaVisual_Login.csproj /t:Compile -> EXITCODE=0.
+
+### 26. ConteoResumido: rojo en MODIFICADO + columnas de control protegidas (2026-12-02)
+- FrmTomaInventario.ExportarGridExcel:
+  * Formato condicional en E2:E<ultima fila>: formula $E2="MODIFICADO" con fuente roja y negrita.
+    Solo se pinta la celda Estado (no la fila), segun decision del usuario.
+  * Proteccion de hoja con clave Caroni*2026.
+  * Desbloqueadas solo las columnas A (SKU), B (Inventario Inicial) y C (Cantidad Fisica);
+    D/E/F son formulas y G/H son el control oculto: quedan bloqueadas.
+  * Las columnas G y H siguen ocultas. Con la hoja protegida y el formato de columnas
+    deshabilitado, no se pueden desocultar.
+- Se quitaron AllowSort/AllowAutoFilter/AllowSelectLockedCells porque en EPPlus 8.5.3 estan
+  invertidos (AllowSort=true escribia sort="0"). Sin tocarlos, la hoja permite ordenar, filtrar
+  y seleccionar celdas bloqueadas por defecto.
+- Verificado generando un xlsx con la misma version de EPPlus:
+    <sheetProtection sheet="1" password="e2a0" />
+    <conditionalFormatting sqref="E2"><cfRule type="expression" dxfId="0" ...><formula>$E2="MODIFICADO"</formula>
+    columnas 7 y 8 con hidden="1"
+    cellXfs: style 1 locked, style 2 protection locked="0" (A-C)
+- Compilacion: AppUtilitarios CapaVisual_Login.csproj /t:Compile -> EXITCODE=0.
+- Ajuste 2026-12-02: las columnas de control (originales) se movieron de G/H a U/V y siguen
+  ocultas. Las formulas de Estado y Que cambio ahora comparan contra U y V. Encabezados en
+  negrita para A:F y U:V. Verificado en un xlsx generado con EPPlus:
+    <col min="21" max="21" hidden="1"/>  y  <col min="22" max="22" hidden="1"/>
+    E2/F2 con VALUE(U2) y VALUE(V2).
+- Ajuste final 2026-12-02: se eliminaron las columnas E (Estado) y F (Que cambio) del ConteoResumido.
+  La hoja entregada queda con A SKU, B Inventario Inicial, C Cantidad Fisica y D Diferencia (formula).
+  El control sigue en U/V, ocultas y bloqueadas. Se quito el formato condicional (sin rojo visible),
+  por decision del usuario. Compilacion CapaVisual_Login.csproj -> EXITCODE=0.
+- Correccion 2026-12-02: el pedido era mover a U/V las columnas E/F (Estado y Que cambio), no los
+  originales. Estado final del ConteoResumido:
+    A SKU | B Inventario Inicial | C Cantidad Fisica | D Diferencia (formula)  -> visibles
+    G Orig. Inv. Inicial | H Orig. Cant. Fisica                              -> ocultas, bloqueadas
+    U Estado | V Que cambio                                                  -> ocultas, bloqueadas
+  Las formulas de U/V comparan contra G/H. Formato condicional en U ($U2="MODIFICADO", rojo+negrita).
+  Protegida con Caroni*2026; solo A/B/C editables.
+  Verificado en xlsx generado con EPPlus: corchetes col 7,8,21,22 hidden; U2/V2 con VALUE(G2)/VALUE(H2).
+  Compilacion CapaVisual_Login.csproj -> EXITCODE=0.
+- Ajuste 2026-12-02: la comprobacion tambien toma en cuenta la Diferencia.
+  Nueva columna oculta I "Orig. Diferencia" (valor de D al generar).
+  U (Estado) compara B/G, C/H y D/I.
+  V (Que cambio) incluye "Diferencia <orig> -> <nuevo>".
+  Columnas ocultas: G, H, I, U, V. Compilacion CapaVisual_Login.csproj -> EXITCODE=0.
+- Ajuste 2026-12-02: se quitaron las columnas de control de la hoja (F a J quedan vacias). Los valores
+  originales ahora viven en una hoja oculta "Control" (SKU, Orig. Inv. Inicial, Orig. Cant. Fisica,
+  Orig. Diferencia). U (Estado) y V (Que cambio) se calculan con VLOOKUP por SKU contra Control!$A:$D,
+  asi siguen alineadas si ordenan o insertan filas.
+  Se protegio la ESTRUCTURA del libro (LockStructure + Caroni*2026) para que no puedan desocultar Control.
+  Verificado en xlsx: <workbookProtection lockStructure="1" workbookPassword="e2a0"/>,
+  <sheet name="Control" ... state="hidden"/>, U2 con VLOOKUP(A2,Control!$A:$D,...).
+  Compilacion CapaVisual_Login.csproj -> EXITCODE=0.
+- Cambio 2026-12-04: la clave de proteccion del Excel de Toma de Inventario ya NO esta fija en el codigo.
+  Se lee de TB_PARAMETRO con _D_Parametros.TB_PARAMETRO("ClaveProteccionExcelInventario") (D_Parametros.TB_PARAMETRO,
+  CapaDatos.ObtenerParametro). Nuevo const PARAMETRO_CLAVE_EXCEL_INVENTARIO y helper
+  ObtenerClaveProteccionExcelInventario() en FrmTomaInventario.cs; se usa en resumen.Protection.SetPassword y en
+  package.Workbook.Protection.SetPassword (antes "Caroni*2026" hardcodeado).
+  Si el parametro no existe o esta vacio: no se genera el archivo y se avisa al usuario (no se entrega sin proteccion).
+  Script entregado SIN EJECUTAR: C:\Users\jreina\Desktop\Script\Parametro_ClaveProteccionExcelInventario.sql
+  (idempotente, SQL 2008 R2, inserta/actualiza el parametro con valor Caroni*2026; correr en cada base que use la app).
+  Compilacion CapaVisual_Login.csproj -> EXITCODE=0 (solo warnings preexistentes CS0168/CS0169/CS0219/CS0414).
+- Correccion 2026-12-04: TB_PARAMETRO.Parametro es nvarchar(15) (ver CreaConstraintsYPk.sql), asi que el nombre
+  "ClaveProteccionExcelInventario" (31) no cabia. Nombre definitivo: "ClaveExcelInven" (15 exactos).
+  Const PARAMETRO_CLAVE_EXCEL_INVENTARIO = "ClaveExcelInven". Script renombrado a
+  C:\Users\jreina\Desktop\Script\Parametro_ClaveExcelInven.sql (se borro el anterior con el nombre largo).
+  Valor del parametro: Caroni*2026 (Valor es nvarchar(200), sobra espacio). Script sin ejecutar.
+  Compilacion CapaVisual_Login.csproj -> EXITCODE=0. Ya no queda "Caroni*2026" hardcodeado en el C#.
+- Cambio 2026-12-07: "InsertarAsistenciaManual" ya no es un INSERT embebido en C#. Se movio a SP.
+  Script: C:\Desarrollo2022\CaroniPOS_Desarrollo\Scripts\SP_CPOS_InsertarAsistenciaManual.sql
+  (copia para despliegue en C:\Users\jreina\Desktop\Script\, identica). Sin ejecutar en las bases reales.
+  Parametros: @CodUsr, @Sucursal, @Carnet, @Fecha, @AsisDia, @HoraEntrada, @UserCrea,
+  @FecCrea smalldatetime = NULL (si no llega usa GETDATE()), @Filas int OUTPUT (@@ROWCOUNT).
+  D_CierreCaja.InsertarAsistenciaManual ahora es CommandType.StoredProcedure y lee @Filas
+  (con SET NOCOUNT ON, ExecuteNonQuery devuelve -1, por eso el OUTPUT).
+  Los params de texto se declararon VARCHAR(50) a proposito: al ancho exacto la truncarian en silencio
+  al enlazar; el SP valida largos al inicio con RAISERROR (mismo resultado que el error 8152 de antes).
+  Probado en tempdb de .\SQLEXPRESS con stub de TB_ASISTENCIA: inserta 1 fila, PK duplicada falla,
+  largo excedido rechaza sin insertar, @FecCrea opcional toma GETDATE(). Objetos de prueba eliminados.
+  Compilacion CapaDatos.csproj y CapaLogica.csproj -> EXITCODE=0.
+- Correccion 2026-12-07 (asistencia): COD_USR ya no se toma del usuario logueado en la caja.
+  En SP_CPOS_InsertarAsistenciaManual el COD_USR se resuelve con
+    SELECT COD_USR FROM TB_USUARIO WHERE COD_EMPLEADO = @Carnet
+  porque @CodUsr que envia la app es el de la sesion (cajero), no el del empleado que marca.
+  Si el carnet no tiene fila en TB_USUARIO: RAISERROR y no inserta. Carnet vacio: RAISERROR.
+  USER_Crea sigue siendo el usuario de la sesion (ISNULL(@UserCrea, @CodUsr)).
+  Probado en tempdb de .\SQLEXPRESS con stubs de TB_ASISTENCIA y TB_USUARIO:
+    sesion 00009 + carnet 00001 -> COD_USR 00001, USER_Crea 00009;
+    carnet sin usuario -> falla sin insertar; carnet vacio -> falla; duplicado -> PK; sin @UserCrea -> toma @CodUsr.
+  EFECTO COLATERAL CORREGIDO: ActualizarHoraAsistencia (2da/3ra/4ta marcacion) filtraba
+    "AND COD_USR = @CodUsr" con el usuario de la sesion; con el insert ya corregido esas
+    marcaciones habrian fallado siempre. Se quito el filtro y el parametro codUsr en
+    D_CierreCaja / L_CierreCaja / FrmAsistencia (el marcaje se identifica por sucursal + carnet + fecha).
+    Verificado en tempdb: el UPDATE ahora alcanza tambien filas historicas con COD_USR equivocado.
+  Compilacion CapaDatos, CapaLogica y CapaVisual_Login (CapaPresentacioCaroniPOS) -> EXITCODE=0.
+- Ajuste 2026-12-07 (asistencia): validacion de carnet ambiguo en SP_CPOS_InsertarAsistenciaManual.
+  Se cuenta TB_USUARIO por COD_EMPLEADO: 0 -> RAISERROR "no existe usuario"; >1 -> RAISERROR
+  "hay N usuarios ... revise el indice IX_TB_USUARIO" y no inserta. Ya no se elige uno al azar.
+  Se agrego al final del script un bloque de diagnostico (solo lectura) que lista los COD_EMPLEADO
+  con mas de un usuario en TB_USUARIO, para revisar antes de desplegar.
+  Probado en tempdb con 2 usuarios para el mismo carnet: rechaza y no inserta. Resto de casos sigue OK.
+  Script copiado a Desktop\Script (hash identico). Compilaciones ya verificadas: EXITCODE=0.

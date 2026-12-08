@@ -2936,6 +2936,26 @@ else if (tabControl.SelectedIndex == 1)
                 txtPuente.Enabled = false;
             }
 
+            // Re-evaluar la promocion al quitar una fila: si se quito la montura (o el
+            // cristal), el articulo que queda no debe conservar el descuento anterior.
+            // Se llama sin mostrar mensajes: este camino no es una accion del cajero
+            // sobre la promocion.
+            if (!string.IsNullOrEmpty(Codigo_Promocion)
+                && Dgv_Tap3_Articulo.Rows.Count > 0
+                && Cbx_Pnl2_Trbajo.SelectedValue != null)
+            {
+                _L_Articulo.EjecutarPromociones(
+                    listaArticulos,
+                    Dgv_Tap3_Articulo,
+                    Cbx_Pnl2_Trbajo.Text,
+                    Cbx_Pnl2_Trbajo.SelectedValue.ToString(),
+                    Codigo_Promocion,
+                    Montura_Propia,
+                    Cristal_Propio,
+                    Cbx_Tap1_Nacionalidad.Text.Trim(),
+                    Txt_Tap1_Cedula.Text.Trim());
+            }
+
             // Totalizo el grivew Totales cuando se quita una fila 
             _L_Articulo.ActualizarTotales(Dgv_Tap3_Articulo, Dgv_Tap3_Totales);
 
