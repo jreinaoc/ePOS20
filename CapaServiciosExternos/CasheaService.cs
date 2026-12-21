@@ -30,7 +30,7 @@ namespace CapaServiciosExternos
         //private readonly string _apiKey = ConfigCashea.ApiKey;
 
         // Estático: El recurso dentro de la API no suele cambiar
-        private const string HealthEndpoint = "/health";
+        private const string HealthEndpoint = "/v2/health";
         private const string PosEndpoint = "/pos/";
         private const string OrdersEndpoint = "/v2/orders/pos/";
 
