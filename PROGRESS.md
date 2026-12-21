@@ -736,3 +736,19 @@ Correcciones respecto a la version anterior:
   ambos objetos creados; validacion 0 antes / 1 despues; primera 'A' inserta y pone 002;
   segunda 'A' devuelve YA_FACTURADA sin insertar. tempdb limpio. EXITCODE=0.
 - Incluye bloque de verificacion final (lista los dos objetos).
+
+### 33. Garantia extendida portada a la rama 20 (Version_1.0.2.0) - 2026-12-21
+- Se renombro la rama del blindaje de Version_1.0.1.10 a Version_1.0.2.0 (la "20").
+- Se porto el arreglo de garantia de la Version_1.0.1.9 (commit d467184b) para que la
+  proxima version no vuelva a mostrar el bug al agregar un estuche:
+  * L_Articulo.RecalcularGarantiaConPrecioLista(grid): base = PrecioViejo x cantidad de los
+    cristales (C%) + filas con ArtPadre (servicios/AR); aplica PorcPrimaPGE y actualiza
+    ART_PVP/Total/PrecioViejo de la linea A000004. No hace nada si no hay garantia.
+  * Llamada en FrmCargarOrden.Dgv_Tap3_Articulo_RowsAdded y _RowsRemoved, despues de
+    EjecutarPromociones y antes de ActualizarTotales.
+- El port se hizo por checkout directo de los dos archivos desde d467184b: el diff contra la
+  rama 20 era solo de adicion (83 lineas, 0 borradas), asi que no se toco nada del blindaje
+  ni del App.config/Cashea.
+- Contenido de la rama 20: blindaje de facturacion (fases 1-3 + script unico) + ajustes de
+  App.config BD159JR y Cashea /v2/health + arreglo de garantia.
+- Pendiente: subir AssemblyInfo a 1.0.2.0 al momento de liberar (hoy sigue en 1.0.1.9).
