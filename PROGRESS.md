@@ -624,3 +624,25 @@ Correcciones respecto a la version anterior:
 - Nota para futuro: si una promo llegara a descontar la garantía, este recálculo la pisaría.
   Para permitirlo habría que marcarlo explícitamente (bandera PromoPrecioGarantia en el grid)
   y salir del método cuando esté activa.
+
+### 28. Log de diagnóstico de conexión en ePOS (2026-12-21)
+- Problema: el `catch (SqlException)` de `Program.Main` mostraba "No se pudo conectar a la base de
+  datos:" sin el error real (la variable `ex` no se usaba). Imposible diagnosticar desde una caja.
+- Nuevo `CapaPresentacioCaroniPOS\LogEpos.cs`: escribe en `Logs\` junto al ejecutable y, si no hay
+  permiso, en `%ProgramData%\EPOS\Logs`, `%LocalAppData%\EPOS\Logs` o `%TEMP%`. Un archivo por día:
+  `EPOS_Errores_AAAAMMDD.log`. Registra equipo, usuario, proceso, versión del exe y del actualizador
+  (ensamblado Script), config en uso, cadena de conexión con la contraseña enmascarada, la excepción
+  completa (para SqlException: número, clase, estado, servidor, procedimiento, línea y todas las
+  entradas de `Errors`) y el stack.
+- Diagnóstico adicional ante SqlException: reintenta contra `master` con las mismas credenciales y
+  reporta `HAS_DBACCESS`, si la base existe y las bases con prefijo parecido. Permite distinguir
+  base inexistente, base sin permiso, instancia no encontrada, login rechazado, TLS y red.
+- `Program.Main`: deja un INFO al iniciar y otro al conectar OK (para comparar la PC buena con la que
+  falla), registra el error y muestra un MessageBox con pista + error + servidor/base + ruta del log.
+  También quedan registrados `Application.ThreadException` y `AppDomain.UnhandledException`.
+- Validación del config: si falta la entrada `Epos` se avisa claramente (antes terminaba en
+  NullReferenceException y "Error de inicio").
+- Prueba real: build copiado a una carpeta temporal con `Initial Catalog=BD999NOEXISTE`; el log
+  registró SqlException 4060/18456, "HAS_DBACCESS: NULL" y "Existe la base: NO". Build EXITCODE=0.
+- Nota: el ejecutable se llama `ePOS.exe` (AssemblyName), no `CapaVisual_Login.exe`.
+- Esta rama (`Version_1.0.1.9_diag`) nace de la 1.0.1.9 y lleva solo el log de diagnóstico.
