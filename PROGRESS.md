@@ -599,3 +599,140 @@ Correcciones respecto a la version anterior:
   con mas de un usuario en TB_USUARIO, para revisar antes de desplegar.
   Probado en tempdb con 2 usuarios para el mismo carnet: rechaza y no inserta. Resto de casos sigue OK.
   Script copiado a Desktop\Script (hash identico). Compilaciones ya verificadas: EXITCODE=0.
+
+### 27. Promo 289 - "50 Horas Caroni III" (2026-12-16)
+- Requerimiento: misma promo que la 275 (50 Horas Caroni), activa del 30/12/2026 al 06/01/2027.
+- Decisiones confirmadas con el usuario:
+  1. SP nuevo CPOS_Promo_50HorasCaroni_III con la logica de la 275 (A1 35%, G-R 25%,
+     S-12 20% con veto Cartier/Montblanc, Outlet 50%), para no acoplar la 289 a la 275/279.
+  2. Excluida en 301/302 (Saga) con vigencia muerta 01/04/2026, igual que 275/279/280.
+  3. Vigencia de dia completo.
+  4. Descripcion: "50 Horas Caroni III".
+  5. Convive con la 280 (Navidad, hasta 04/01/2027): ambas salen en SP_CPOS_ObtenerPromoVigente
+     y el cajero elige en Dgv_Pnl3_Promociones.
+  6. Parametros iguales a la 275: DESCUENTO = 0, AceptaFinanciamiento 0, min 1 / max 2 ordenes.
+- Script: C:\Users\jreina\Desktop\Script\Promo_289_50HorasCaroni_2026.sql (SIN EJECUTAR).
+  Contenido: TB_PROMOCIONES '289' + SP _III (DROP/CREATE) + pEvaluoPromociones recreado desde
+  la version 281-288 con la rama nueva + verificaciones. No toca 275/279/280 ni sus SP.
+- OJO smalldatetime: Prom_FECFIN se guardo como '2027-01-06 23:59:00' y NO '23:59:59'.
+  23:59:59 se redondea a 00:00 del dia siguiente y la regla "00:00 = fin de ese dia" de
+  SP_CPOS_ObtenerPromoVigente dejaria la promo hasta el 07/01. Con 23:59:00 el SP la extiende
+  a 2027-01-06 23:59:59. (La 275, 279 y 280 tienen ese desfase de un dia: se cargaron con 23:59:59.)
+- El SP _III devuelve CODPROM = '289' (no '275'): la app guarda ese valor en la celda CodPromo
+  (L_Articulo.AplicarPromocionesEnGrid), por eso una copia literal habria marcado la linea como 275.
+- Pruebas en tempdb (.\SQLEXPRESS, stubs de TB_PROMOCIONES/TB_PARAMETRO/TB_CAJA/TB_TASA/TB_ARTICULO):
+  4 corridas OK (001, idempotencia, 301 y vuelta a 001); vigencia real 30/12 00:00 -> 06/01 23:59:00
+  (fin efectivo 06/01 23:59:59); 301/302 -> 01/04/2026; dispatcher 289 con montura A1 devuelve
+  APLICA, CODPROM 289, 100 -> 65 y cristal 50 -> 32.50; rama 288 conservada. tempdb limpio.
+
+### 28. Promo 290 - "Promo Enero 2027" (2026-12-16)
+- Requerimiento: un solo SP que junte la mecanica de las promos de octubre 268 (10%),
+  269 (15%) y 270 (20%), pero con el descuento por TRAMO DE RANGO del documento
+  "Bases Promo - Oct 2026.doc": A1-J 25%, K..12 20%, Outlet DR..NR 36%.
+- Se leyeron (solo lectura) las definiciones de CPOS_Promo_Dcto10/15/20_Total desde
+  vcaronibd1\\vcaronibd1 / BD085JR con el usuario interconexion. Los tres SP son identicos
+  salvo el porcentaje y NO filtran por rango; la tabla 268/269/270 esta con DESCUENTO = 0,
+  fin 0, min 1 / max 2. No se modifico nada en esa base.
+- Decisiones confirmadas:
+  1. Porcentajes del documento (25/20/36), no los 10/15/20.
+  2. Venta 001 = solo la pieza (como octubre).
+  3. Se mantiene el tramo de lentes de contacto; el % sale del rango de la propia LC.
+  4. Cartier (CR) y Montblanc (MB) vetados en toda la promo.
+  5. Rangos no listados: NO APLICA.
+  6. Excluida en 301/302; sin montura/cristal propia; sin doble descuento (PorctDescuento = 0).
+  7. Params igual a octubre: DESCUENTO = 0, financiamiento 0, min 1 / max 2.
+- Diferencia deliberada con octubre: en venta 001 se devuelve PORC_SERVICIO_DESC = 0.
+  Los SP de octubre devolvian el % incluso en 001, y la app usa ese campo para descontar
+  servicios (L_Articulo ~3641). Con 0 el AR/servicio se cobra full, como se pidio.
+- Script: C:\Users\jreina\Desktop\Script\Promo_290_Enero_2027.sql (SIN EJECUTAR).
+  Contenido: TB_PROMOCIONES '290' + SP CPOS_Promo_Enero_2027 + pEvaluoPromociones recreado
+  desde la version del script 289 (281-288 + 289) + rama 290 + verificaciones.
+  Vigencia real 07/01/2027 00:00 -> 30/01/2027 23:59:00 (efectiva 23:59:59; smalldatetime).
+  No toca 268/269/270 ni sus SP.
+- Pruebas en tempdb (stubs TB_PROMOCIONES/TB_PARAMETRO/TB_ARTICULO):
+  A1 002 -> 25% (100->75, cristal 50->37.50, servicio 20->15); A1 001 -> solo pieza y
+  PORC_SERVICIO 0; K -> 20%; DR -> 36%; LC rango K -> 20% (TOTLC 80); LC rango DR -> 36%
+  (TOTLC 64); CR, rango X9, montura propia y articulo con PorctDescuento=10 -> NO APLICA;
+  dispatcher '290' delega; rama 289 conservada; 301 -> 01/04/2026. tempdb limpio.
+
+### 29. Blindaje contra doble facturacion (orden con 2 facturas 'A') - 2026-12-21
+- Bug reportado: orden 0002446 (BD159JR, 15/12/2026) con las facturas 0002206 y 0002207,
+  ambas 'A' y sin anular. Causa: la validacion de "ya facturada" (btnIngresar_Click, linea 287)
+  usa TB_CAORDSER en memoria; si CargarDatosOrden falla tras facturar, el estado queda viejo
+  (004/005), el boton no se bloquea y se puede facturar otra vez. SP_CPOS_GET_TbFactura no
+  validaba duplicados. Reproducido con sp_rename de SP_CPOS_Datos_de_la_Orden (sus dos catch
+  no relanzan: el fallo de recarga es silencioso).
+- Fase 1 (C#, FrmFactutaracion.cs):
+  * btnProcesar1_Click: al inicio consulta ObtieneStatusOrden (SP_CPOS_Status_Orden, directo a
+    la base, sin confiar en la entidad) y aborta con "La orden ya fue facturada" si es 002.
+  * ImprimirFacturaFiscal: nueva bandera _facturaDuplicadaAbortada; si GetFactura devuelve
+    'YA_FACTURADA' no postea (PostFactManual), no audita 071 y el finally no inserta la 'I'.
+  * ProcesarPagos: con 'YA_FACTURADA' revierte la transaccion siempre (aunque ReversoAuto=0)
+    y muestra el mensaje al cajero.
+- Fase 2 (SP): C:\Users\jreina\Desktop\Script\SP_CPOS_GET_TbFactura_Blindaje.sql
+  (copia en Scripts\). Antes de begin tran, si @Fact_Status='A' y ya existe una factura
+  vigente (Anulado=0, Fact_Status='A', Nota=0) para Cod_Sucursal+NumOrdServ+Revision='0',
+  devuelve 'YA_FACTURADA' sin insertar. Las 'I' y las anuladas no se bloquean.
+  Base tomada de la definicion real en BD159JR.
+- Pruebas en tempdb (stubs TB_FACTURAS/TB_CAORDSER/TEMP_ABONO/TB_IMPDES/TB_CTEPPAL):
+  1) primera 'A' -> SATISFACTORIO, inserta y pone 002; 2) segunda 'A' -> YA_FACTURADA y no
+  inserta; 3) factura anulada + orden 005 -> permite refacturar; 4) 'I' con 'A' vigente ->
+  permitida. tempdb limpio.
+- Compilacion: CapaDatos, CapaLogica y CapaVisual_Login (CapaPresentacioCaroniPOS) -> EXITCODE=0.
+- PENDIENTE: ejecutar el SP en cada base ANTES de publicar el binario. Fase 3 opcional (indice
+  unico filtrado) queda para despues de anular una de las facturas de la 0002446.
+
+### 30. Fase 3: indice filtrado descartado, se usa trigger (2026-12-21)
+- Se preparo y probo el indice unico filtrado UX_TB_FACTURAS_ORDEN_ACTIVA
+  (Anulado=0 AND Fact_Status='A' AND Nota=0): bloquea el duplicado, permite 'I' y anuladas.
+  PERO se descarto: los indices filtrados exigen QUOTED_IDENTIFIER ON tambien en el DML, y los
+  SP capturan los SET al crearse. En BD159JR hay ~50 modulos que referencian TB_FACTURAS con
+  QUOTED_IDENTIFIER OFF, entre ellos SP_CALCULAMONTOSFACTURA (UPDATE TB_FACTURAS), que se
+  ejecuta despues de cada factura via PostFactManual. Con el indice, ese UPDATE fallaria siempre
+  con Msg 1934 y se romperia la facturacion (probado en tempdb: SP creado con QI OFF + indice
+  filtrado -> 1934 aunque el llamador tenga QI ON).
+- Alternativa entregada: C:\Users\jreina\Desktop\Script\Fase3_Trigger_Factura_Unica.sql
+  (copia en Scripts\). Trigger AFTER INSERT, UPDATE en TB_FACTURAS: si la fila queda 'A' + no
+  anulada + no nota y hay mas de una para Cod_Sucursal+NumOrdServ+Revision, lanza error y
+  ROLLBACK. No exige SET especiales, permite 'I', anuladas y notas. Incluye indice de apoyo
+  no unico IX_TB_FACTURAS_ORDEN (Cod_Sucursal, NumOrdServ, Revision).
+- Pruebas en tempdb (stub TB_FACTURAS): primera 'A' OK; segunda 'A' bloqueada con mensaje;
+  anular + refacturar OK; 'I' OK; UPDATE sin duplicar OK; duplicado desde SP con QI OFF
+  bloqueado sin Msg 1934. tempdb limpio.
+- OJO: instalar el trigger NO corrige el duplicado existente (0002446 con 0002206 y 0002207).
+  Anular una por el proceso fiscal. El trigger permite esa anulacion (Anulado=1 no entra en la
+  validacion). Si se actualiza una de esas dos filas antes de anular, el trigger fallara por
+  el duplicado preexistente.
+- Estado: fases 1 y 2 (C# + SP_CPOS_GET_TbFactura_Blindaje) y fase 3 (trigger) entregadas sin
+  ejecutar ni desplegar.
+
+### 31. Fase 3 via SP (sin trigger ni indice) - 2026-12-21
+- Se descarto el trigger (a pedido del usuario) y el indice filtrado (inviable por los ~50 modulos
+  con QUOTED_IDENTIFIER OFF que escriben en TB_FACTURAS, ver seccion 30).
+- Se identifico que SOLO 3 SP insertan en TB_FACTURAS ademas de SP_CPOS_GET_TbFactura:
+    SP_AGREGAFACTFISCAL, SP_Agregar_Actualizar_factura, pAgregaFacturaFiscalRD (RD).
+  Ninguno tiene referencias desde el codigo de la app (solo SP_CPOS_GET_TbFactura, ya blindado).
+- Nuevo SP: C:\Users\jreina\Desktop\Script\SP_CPOS_OrdenTieneFacturaVigente.sql
+  (copia en Scripts\). Devuelve 1/0 si la orden tiene una factura vigente
+  (Fact_Status='A', Anulado=0, ISNULL(Nota,0)=0) para Cod_Sucursal+NumOrdServ+Revision.
+- C#:
+  * D_DetalleOrden.TieneFacturaVigente(...) consume el SP; si no esta desplegado o falla,
+    devuelve false (degradacion segura).
+  * btnProcesar1_Click valida status 002 || TieneFacturaVigente(...) antes de procesar.
+    Cubre el caso de estado inconsistente (005 con factura existente).
+- Pruebas en tempdb (stub TB_FACTURAS): A vigente -> 1; A anulada -> 0; I -> 0; nota -> 0;
+  sin factura -> 0; orden inexistente -> 0. tempdb limpio.
+- Compilacion: CapaDatos, CapaLogica y CapaVisual_Login -> EXITCODE=0.
+- Queda opcional blindar los 3 SP legados que insertan (no usados por la app) con el mismo
+  chequeo, si se quiere cobertura total a nivel base.
+
+### 32. Script unico de blindaje (fase 2 + fase 3) - 2026-12-21
+- Se consolidaron los dos SP en un solo archivo: C:\Users\jreina\Desktop\Script\Blindaje_Facturacion_SP.sql
+  (copia en Scripts\). Contiene SP_CPOS_GET_TbFactura (con candado YA_FACTURADA) y
+  SP_CPOS_OrdenTieneFacturaVigente (1/0).
+- Se eliminaron los scripts individuales SP_CPOS_GET_TbFactura_Blindaje.sql y
+  SP_CPOS_OrdenTieneFacturaVigente.sql (Desktop y Scripts) para no ejecutar una version vieja.
+- Prueba end-to-end en tempdb (stubs TB_FACTURAS/TB_CAORDSER/TEMP_ABONO/TB_IMPDES/TB_CTEPPAL):
+  ambos objetos creados; validacion 0 antes / 1 despues; primera 'A' inserta y pone 002;
+  segunda 'A' devuelve YA_FACTURADA sin insertar. tempdb limpio. EXITCODE=0.
+- Incluye bloque de verificacion final (lista los dos objetos).

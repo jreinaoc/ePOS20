@@ -140,6 +140,10 @@ namespace CapaVisual_Login
         int segundosTotalesCashea = 300;
         string CasheainicialAPP;
 
+        // Se activa cuando el SP detecta que la orden ya tiene una factura vigente.
+        // Sirve para no postear la factura, no auditar 071 y no insertar la 'I' del reverso.
+        private bool _facturaDuplicadaAbortada = false;
+
         // Variables de estado de la Gift Card a nivel de clase
         private decimal? _saldoGiftCardActual = null;
         private string _codigoGiftCardValidado = string.Empty;
@@ -1950,7 +1954,28 @@ namespace CapaVisual_Login
 
         private async void btnProcesar1_Click(object sender, EventArgs e)
         {
-            
+            // Blindaje: si la orden ya tiene factura en la base, no se procesa de nuevo.
+            // Se consulta DIRECTAMENTE a la base porque TB_CAORDSER puede estar
+            // desactualizado si CargarDatosOrden fallo despues de una facturacion previa.
+            // (Caso reproducido: la factura se emitio y la pantalla seguia en 004/005.)
+            string statusDbFacturacion = _D_DetalleOrden.ObtieneStatusOrden(
+                TB_CAORDSER.Cod_Sucursal, TB_CAORDSER.NumOrdserv, TB_CAORDSER.Revision);
+
+            // Segunda validacion, contra la tabla de facturas: cubre el caso en que
+            // el estado de la orden quedo inconsistente (p. ej. 005) pero la factura
+            // ya existe.
+            bool yaTieneFactura = _D_DetalleOrden.TieneFacturaVigente(
+                TB_CAORDSER.Cod_Sucursal, TB_CAORDSER.NumOrdserv, TB_CAORDSER.Revision);
+
+            if (statusDbFacturacion == "002" || yaTieneFactura)
+            {
+                mensaje = "La orden ya fue facturada";
+                _FrmMensajes.co = 2;
+                _FrmMensajes.avisomensaje(mensaje);
+                _FrmMensajes.ShowDialog();
+                return;
+            }
+
             bool ReversoAutomatico = false;
             string Resultado_Parametro = _D_DetalleOrden.TB_PARAMETRO("ReversoAuto");
             ReversoAutomatico = Convert.ToBoolean(Convert.ToInt32(Resultado_Parametro));
@@ -5483,6 +5508,9 @@ namespace CapaVisual_Login
             // ⭐⭐ LIMPIAR AL INICIO - CRÍTICO ⭐⭐
             Impresora_Fiscal.LimpiarAccionesPendientes();
 
+            // Bandera por si el SP rechaza la factura por orden ya facturada.
+            _facturaDuplicadaAbortada = false;
+
             string SerialImpresora = "";
             try
             {
@@ -6509,6 +6537,15 @@ namespace CapaVisual_Login
                                   Convert.ToDouble(String.Format(CultureInfo.InvariantCulture, "{0:0.00}", Convert.ToDouble(DtIGTF.Tables[0].Rows[0]["Alicuota"].ToString()) / 100).Replace(".", ",")), TB_CAORDSER.VtaDescuento, ((totalpagos / 100)-MontoDonacion), TB_USUARIO.COD_USR, 0, 0, SerialImpresora,
                                  Fact_MontoExento-MontoDonacion, Fact_MontoGravable, 0, iGTF, "A", command);
 
+                                    if (Transaccion == "YA_FACTURADA")
+                                    {
+                                        // La base ya tiene una factura 'A' vigente para esta orden:
+                                        // no se postea, no se audita 071 y el finally no inserta la 'I'.
+                                        _facturaDuplicadaAbortada = true;
+                                        ImprimirFacturaFiscall = false;
+                                        return "YA_FACTURADA";
+                                    }
+
                                     _D_DetalleOrden.PostFactManual(NumeroComprobanteFiscal, txtNumeroOrden.Text, SerialImpresora, "VENEZUELA", command);
                                     Num_Factura = NumeroComprobanteFiscal;
 
@@ -6632,6 +6669,15 @@ namespace CapaVisual_Login
                                      Fact_MontoExento-MontoDonacion, Fact_MontoExento, 0, iGTF, "A", command, true, _L_ListaOrdenes.Completar_Numero_Control(TxtNroCorrelativo.Text));
 
 
+                    if (Transaccion == "YA_FACTURADA")
+                    {
+                        // La base ya tiene una factura 'A' vigente para esta orden:
+                        // no se postea, no se audita 071 y el finally no inserta la 'I'.
+                        _facturaDuplicadaAbortada = true;
+                        ImprimirFacturaFiscall = false;
+                        return "YA_FACTURADA";
+                    }
+
                     _D_Anulacion.CaragarAuditor(_D_Inicio.Sucursal(), "071", TB_USUARIO.COD_EMPLEADO, "OS: " + txtNumeroOrden.Text + ", Factura: " + TxtNumFact.Text + ", Serial: " + "FACTMANUAL");
 
                     _D_DetalleOrden.PostFactManual(TxtNumFact.Text, txtNumeroOrden.Text, "FACTMANUAL", "VENEZUELA", command);
@@ -6703,7 +6749,7 @@ namespace CapaVisual_Login
                 {
                     uint resp = 0;
                     string Resp;
-                    if (ImprimirFacturaFiscall == false)
+                    if (!_facturaDuplicadaAbortada && ImprimirFacturaFiscall == false)
                     {
                         if (_L_Facturacion.ValidaFactManual(command) == false && NumeroComprobanteFiscal != "0" &&  SerialImpresora != "")
                         {
@@ -8103,10 +8149,19 @@ namespace CapaVisual_Login
                     command.Transaction.Commit();
                 else if ((command.Transaction != null && !rollbackRealizado))
                 {
-                    if (ReversoTransaccion)
+                    // Si la orden ya estaba facturada no se deja nada a medias:
+                    // se revierte siempre, sin importar el parametro ReversoAuto.
+                    if (ReversoTransaccion || rept == "YA_FACTURADA")
                     command.Transaction.Rollback();
                     else
                         command.Transaction.Commit();
+                }
+
+                if (rept == "YA_FACTURADA")
+                {
+                    _FrmMensajes.co = 2;
+                    _FrmMensajes.avisomensaje("La orden ya fue facturada");
+                    _FrmMensajes.ShowDialog();
                 }
 
                 //Cursor = System.Windows.Forms.Cursors.Default;

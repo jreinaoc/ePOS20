@@ -2575,5 +2575,43 @@ namespace CapaDatos.DetalleOrden_Datos
             }
         }
 
+        /// <summary>
+        /// Indica si la orden ya tiene una factura valida (Fact_Status 'A', no anulada,
+        /// no nota). Consume el SP SP_CPOS_OrdenTieneFacturaVigente.
+        /// Si el SP no esta desplegado o falla, devuelve false para no romper el flujo.
+        /// </summary>
+        public bool TieneFacturaVigente(string sucursal, string orden, string revision, SqlCommand command = null)
+        {
+            try
+            {
+                if (command == null)
+                {
+                    SqlConnection connection = cn.LeerCadena();
+                    command = connection.CreateCommand();
+                }
+
+                SqlCommand cmd = command;
+                cmd.Parameters.Clear();
+                cmd.CommandText = "SP_CPOS_OrdenTieneFacturaVigente";
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.AddWithValue("@Cod_Sucursal", sucursal);
+                cmd.Parameters.AddWithValue("@NumOrdServ", orden);
+                cmd.Parameters.AddWithValue("@Revision", revision);
+
+                object valor = cmd.ExecuteScalar();
+                cmd.Parameters.Clear();
+
+                if (valor == null || valor == DBNull.Value)
+                    return false;
+
+                return Convert.ToInt32(valor) == 1;
+            }
+            catch (Exception ex)
+            {
+                string Error = string.Format("Error: {0}", ex.Message);
+                return false;
+            }
+        }
+
     }
 }
