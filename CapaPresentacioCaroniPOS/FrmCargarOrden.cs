@@ -2889,6 +2889,11 @@ else if (tabControl.SelectedIndex == 1)
                 }
             }
 
+            // La garantía siempre se calcula sobre el precio de lista del cristal
+            // (sin el descuento de la promoción). Este evento corre al cargar la
+            // orden y al agregar cualquier línea (estuche, servicio, etc.).
+            _L_Articulo.RecalcularGarantiaConPrecioLista(Dgv_Tap3_Articulo);
+
             // Totalizo el grivew Totales cuando se agrega una fila 
             _L_Articulo.ActualizarTotales(Dgv_Tap3_Articulo, Dgv_Tap3_Totales);
 
@@ -2955,6 +2960,10 @@ else if (tabControl.SelectedIndex == 1)
                     Cbx_Tap1_Nacionalidad.Text.Trim(),
                     Txt_Tap1_Cedula.Text.Trim());
             }
+
+            // La garantía se recalcula también al quitar una línea (por ejemplo,
+            // si se quita un cristal), siempre con el precio de lista.
+            _L_Articulo.RecalcularGarantiaConPrecioLista(Dgv_Tap3_Articulo);
 
             // Totalizo el grivew Totales cuando se quita una fila 
             _L_Articulo.ActualizarTotales(Dgv_Tap3_Articulo, Dgv_Tap3_Totales);

@@ -599,3 +599,28 @@ Correcciones respecto a la version anterior:
   con mas de un usuario en TB_USUARIO, para revisar antes de desplegar.
   Probado en tempdb con 2 usuarios para el mismo carnet: rechaza y no inserta. Resto de casos sigue OK.
   Script copiado a Desktop\Script (hash identico). Compilaciones ya verificadas: EXITCODE=0.
+
+### 27. Garantía (A000004) no debe cambiar al agregar un estuche (2026-12-21)
+- Bug: con la promo 280 aplicada y una garantía en la orden, al agregar un estuche la garantía
+  bajaba de 20.890,17 a 12.505,68. Causa: al agregar una línea, Dgv_Tap3_Articulo_RowsAdded
+  dispara CargarServicioOPrima (L_Articulo 1277) que recalcula A000004 solo con los cristales
+  y con ART_PVP; la base correcta es cristal + servicios/AR (ArtPadre) con el precio sin
+  descuento (PrecioViejo), como hace CargarServicioGarantia.
+  Verificado con datos reales: 83.371,20 (cristal) + 55.896,60 (servicio Clear) = 139.267,80;
+  15% = 20.890,17. El valor 12.505,68 era 15% solo del cristal.
+- Cambio: nuevo L_Articulo.RecalcularGarantiaConPrecioLista(grid): si existe A000004, suma
+  PrecioViejo x cantidad de los cristales (C%) y de las filas con ArtPadre (servicios/AR),
+  aplica PorcPrimaPGE y actualiza ART_PVP/Total/PrecioViejo de la garantía. No toca nada si
+  no hay garantía o si la base es 0.
+- Se llama al final de Dgv_Tap3_Articulo_RowsAdded y Dgv_Tap3_Articulo_RowsRemoved
+  (FrmCargarOrden), después de EjecutarPromociones y antes de ActualizarTotales, para que la
+  garantía quede con el último valor correcto tanto al cargar la orden como al agregar/quitar
+  líneas.
+- Compilación: CapaLogica.csproj y CapaVisual_Login.csproj (CapaPresentacioCaroniPOS) -> EXITCODE=0.
+- Rama: Version_1.0.1.9 nace de Version_1.0.1.8 (f037237b) y lleva SOLO este arreglo.
+  El blindaje de facturación y los ajustes de App.config/Cashea quedan en Version_1.0.1.10.
+- Pendiente: probar en la caja con la orden de la captura (debe dar 20.890,17) y con órdenes
+  sin garantía / con 1 cristal / con servicios.
+- Nota para futuro: si una promo llegara a descontar la garantía, este recálculo la pisaría.
+  Para permitirlo habría que marcarlo explícitamente (bandera PromoPrecioGarantia en el grid)
+  y salir del método cuando esté activa.

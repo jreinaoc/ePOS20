@@ -2873,6 +2873,80 @@ namespace CapaLogica.CargarOrdenes
 
         }
 
+        /// <summary>
+        /// Recalcula la garantía (A000004) usando el precio SIN descuento de los
+        /// cristales (PrecioViejo) más los servicios/AR que cuelgan del cristal
+        /// (filas con ArtPadre), que es la misma base que usa CargarServicioGarantia.
+        /// Se llama al cargar la orden y al agregar/quitar líneas, para que la
+        /// garantía no cambie cuando se agrega un estuche u otro accesorio.
+        /// Si no hay línea A000004 en el grid, no hace nada.
+        /// </summary>
+        public void RecalcularGarantiaConPrecioLista(DataGridView grid)
+        {
+            try
+            {
+                if (grid == null || !grid.Columns.Contains("CodArticulo")) return;
+                if (!grid.Columns.Contains("PrecioViejo")) return;
+
+                DataGridViewRow filaGarantia = null;
+                foreach (DataGridViewRow r in grid.Rows)
+                {
+                    if (r.IsNewRow) continue;
+                    if (Convert.ToString(r.Cells["CodArticulo"].Value) == "A000004")
+                    {
+                        filaGarantia = r;
+                        break;
+                    }
+                }
+                if (filaGarantia == null) return;
+
+                decimal baseGarantia = 0;
+
+                foreach (DataGridViewRow r in grid.Rows)
+                {
+                    if (r.IsNewRow) continue;
+                    string cod = Convert.ToString(r.Cells["CodArticulo"].Value);
+                    if (string.IsNullOrEmpty(cod) || cod == "A000004") continue;
+
+                    bool esCristal = cod.StartsWith("C");
+                    bool esServicioDelCristal = false;
+                    if (grid.Columns.Contains("ArtPadre"))
+                    {
+                        string artPadre = Convert.ToString(r.Cells["ArtPadre"].Value);
+                        esServicioDelCristal = !string.IsNullOrWhiteSpace(artPadre);
+                    }
+
+                    if (!esCristal && !esServicioDelCristal) continue;
+
+                    // Precio sin descuento: el original de la fila (PrecioViejo).
+                    decimal precio = 0;
+                    object pv = r.Cells["PrecioViejo"].Value;
+                    if (pv != null && pv != DBNull.Value)
+                        precio = Convert.ToDecimal(pv);
+                    if (precio <= 0)
+                        precio = Convert.ToDecimal(r.Cells["ART_PVP"].Value ?? 0);
+                    if (precio <= 0) continue;
+
+                    int cantidad = Convert.ToInt32(r.Cells["ART_EXIST"].Value ?? 1);
+                    baseGarantia += precio * cantidad;
+                }
+
+                if (baseGarantia <= 0) return;
+
+                decimal porc = Convert.ToDecimal(_D_DetalleOrden.TB_PARAMETROSPGE("PorcPrimaPGE")) / 100m;
+                decimal precioGarantia = Math.Round(baseGarantia * porc, 2);
+                int cantGarantia = Convert.ToInt32(filaGarantia.Cells["ART_EXIST"].Value ?? 1);
+
+                filaGarantia.Cells["ART_PVP"].Value = precioGarantia;
+                filaGarantia.Cells["Total"].Value = precioGarantia * cantGarantia;
+                filaGarantia.Cells["PrecioViejo"].Value = precioGarantia;
+            }
+            catch (Exception ex)
+            {
+                stringBuilder.Append(Environment.NewLine + string.Format("Error al recalcular la garantía: {0}", ex.Message));
+            }
+        }
+
         private void Formato_Dgv_Promociones(DataGridView Dgv_Pnl3_Promociones)
         {
             stringBuilder.Clear();
